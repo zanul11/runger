@@ -34,8 +34,11 @@ class User extends Authenticatable implements FilamentUser
     /** Bendahara: di GTR Crew hanya Pengeluaran (input nominal, PIC, keterangan & kwitansi) + Roster. */
     public const ROLE_BENDAHARA = 'bendahara';
 
+    /** Petugas drop bag race day: scan BIB → catat / lihat nomor drop bag peserta. */
+    public const ROLE_DROPBAG = 'dropbag';
+
     /** Role yang boleh login ke aplikasi GTR Crew (/crew). */
-    public const CREW_ROLES = [self::ROLE_ADMIN, self::ROLE_MARSHAL, self::ROLE_RACEPACK, self::ROLE_PANITIA, self::ROLE_BENDAHARA];
+    public const CREW_ROLES = [self::ROLE_ADMIN, self::ROLE_MARSHAL, self::ROLE_RACEPACK, self::ROLE_PANITIA, self::ROLE_BENDAHARA, self::ROLE_DROPBAG];
 
     public function isAdmin(): bool
     {
@@ -60,6 +63,11 @@ class User extends Authenticatable implements FilamentUser
     public function isBendahara(): bool
     {
         return $this->role === self::ROLE_BENDAHARA;
+    }
+
+    public function isDropbag(): bool
+    {
+        return $this->role === self::ROLE_DROPBAG;
     }
 
     /** Filament admin panel hanya untuk role admin. */

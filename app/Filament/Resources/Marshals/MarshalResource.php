@@ -48,6 +48,7 @@ class MarshalResource extends Resource
         User::ROLE_MARSHAL => 'Marshal — scan timing di pos',
         User::ROLE_PANITIA => 'Panitia — Persiapan & isi Roster (koordinator)',
         User::ROLE_BENDAHARA => 'Bendahara — input Pengeluaran & kwitansi',
+        User::ROLE_DROPBAG => 'Drop Bag — scan BIB, catat nomor drop bag',
     ];
 
     protected static ?int $navigationSort = 2;
@@ -83,7 +84,7 @@ class MarshalResource extends Resource
                 ->default(User::ROLE_MARSHAL)
                 ->required()
                 ->live()
-                ->helperText('Panitia biasa hanya bisa membuka & mencentang checklist Persiapan. Bendahara hanya menu Pengeluaran.'),
+                ->helperText('Panitia biasa hanya bisa membuka & mencentang checklist Persiapan. Bendahara hanya menu Pengeluaran. Drop Bag hanya meja drop bag.'),
             TextInput::make('password')->label('Password')->password()
                 ->revealable()
                 ->required(fn (string $operation) => $operation === 'create')
@@ -112,11 +113,13 @@ class MarshalResource extends Resource
                     ->formatStateUsing(fn (string $state) => match ($state) {
                         User::ROLE_PANITIA => 'Panitia',
                         User::ROLE_BENDAHARA => 'Bendahara',
+                        User::ROLE_DROPBAG => 'Drop Bag',
                         default => 'Marshal',
                     })
                     ->color(fn (string $state) => match ($state) {
                         User::ROLE_PANITIA => 'gray',
                         User::ROLE_BENDAHARA => 'warning',
+                        User::ROLE_DROPBAG => 'info',
                         default => 'success',
                     }),
                 TextColumn::make('active_pos')
@@ -127,6 +130,9 @@ class MarshalResource extends Resource
                         }
                         if ($record->isBendahara()) {
                             return '— (Pengeluaran saja)';
+                        }
+                        if ($record->isDropbag()) {
+                            return '— (Meja Drop Bag)';
                         }
                         $a = $record->activeAssignment();
 

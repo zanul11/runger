@@ -198,7 +198,7 @@
   /* ----------------------------------------------------------- Bawah --- */
   .foot{display:flex;align-items:center;gap:18px;font:500 clamp(12px,1vw,15px)/1.2 Barlow,sans-serif;color:var(--mute);min-height:28px}
   .typed{font:italic 900 clamp(18px,1.6vw,26px)/1 var(--cond);color:var(--ink);letter-spacing:.04em}
-  .typed:empty::before{content:"Tanpa mesin? Ketik nomor BIB lalu Enter";font:500 clamp(12px,1vw,15px)/1.2 Barlow,sans-serif;color:var(--mute);letter-spacing:0}
+  .typed:empty::before{content:"{{ $mode === 'result' ? 'Tanpa mesin? Ketik nomor BIB / kode registrasi lalu Enter' : 'Tanpa mesin? Ketik nomor BIB lalu Enter' }}";font:500 clamp(12px,1vw,15px)/1.2 Barlow,sans-serif;color:var(--mute);letter-spacing:0}
   .status{margin-left:auto;display:flex;align-items:center;gap:8px;white-space:nowrap}
   .status i{width:9px;height:9px;border-radius:50%;background:var(--mute)}
   .status.ok i{background:var(--ok)} .status.stale i{background:var(--amber)} .status.err i{background:var(--red)}
@@ -641,7 +641,13 @@
   function handle(raw) {
     var text = String(raw || '').trim();
     if (!text) return;
-    if (/^GTR\s*\d+$/i.test(text)) return showBad('Ini QR e-ticket', '', 'Untuk cek BIB, scan QR yang tercetak di BIB', true);
+    if (/^GTR\s*\d+$/i.test(text)) {
+      // Cek Hasil: kode registrasi / QR e-ticket juga diterima (dipetakan ke BIB).
+      var reg = text.replace(/\s+/g, '').toUpperCase(), viaReg = IS_RESULT && roster && roster.regs && roster.regs[reg];
+      if (viaReg && roster.runners[viaReg]) return showRunner(roster.runners[viaReg]);
+      if (IS_RESULT && roster) return showBad('Kode registrasi tidak terdaftar', reg, 'Silakan hubungi meja informasi panitia');
+      return showBad('Ini QR e-ticket', '', 'Untuk cek BIB, scan QR yang tercetak di BIB', true);
+    }
     var bib = normalizeBib(text);
     if (!bib) return showBad('Kode tidak dikenal', text.slice(0, 40), 'Scan QR yang tercetak di BIB peserta', true);
     if (!roster) return showBad('Data belum siap', bib, 'Data peserta belum termuat — periksa koneksi internet', true);

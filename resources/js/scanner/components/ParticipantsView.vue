@@ -3,6 +3,7 @@ import { computed, onBeforeUnmount, onMounted, ref } from 'vue';
 import { state, refreshRoster, participantOverview, pointCategoryIds, categoryName, visitsFor } from '../store.js';
 import { formatTime, formatDayTime } from '../clock.js';
 import Icon from './Icon.vue';
+import BibQrSheet from './BibQrSheet.vue';
 
 /**
  * Data peserta yang tersimpan di HP: memastikan roster sudah terunduh (jumlah, waktu unduh,
@@ -16,6 +17,7 @@ const q = ref('');
 const cat = ref('all');
 const filter = ref('all');   // all | done | todo
 const busy = ref(false);
+const qrFor = ref(null);   // peserta yang kartu QR BIB-nya sedang dibuka
 const now = ref(Date.now());
 let tick;
 
@@ -134,9 +136,9 @@ const todoLabel = computed(() => (isTiming.value ? 'Belum lewat' : 'Belum ambil'
             <button :class="{ on: filter === 'done' }" @click="filter = filter === 'done' ? 'all' : 'done'">{{ doneLabel }}</button>
         </div>
 
-        <div class="section-title"><span>{{ shown.length }} peserta</span></div>
+        <div class="section-title"><span>{{ shown.length }} peserta</span><small>Ketuk peserta untuk QR BIB</small></div>
         <ul v-if="shown.length" class="plist">
-            <li v-for="p in shown" :key="p.bib" :class="{ dim: !relevant(p) }">
+            <li v-for="p in shown" :key="p.bib" :class="{ dim: !relevant(p) }" role="button" tabindex="0" style="cursor: pointer" @click="qrFor = p" @keydown.enter="qrFor = p">
                 <b class="num">{{ p.bib }}</b>
                 <span class="who">
                     <span>{{ p.name }}</span>
@@ -155,5 +157,6 @@ const todoLabel = computed(() => (isTiming.value ? 'Belum lewat' : 'Belum ambil'
             </li>
         </ul>
         <p v-else class="empty">{{ state.rosterCount ? 'Tidak ada peserta yang cocok.' : 'Data peserta belum diunduh.' }}</p>
+        <BibQrSheet v-if="qrFor" :p="qrFor" @close="qrFor = null" />
     </main>
 </template>

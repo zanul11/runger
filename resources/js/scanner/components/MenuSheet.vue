@@ -13,7 +13,7 @@ let tick;
 onMounted(() => { tick = setInterval(() => { now.value = nowMs(); }, 1000); });
 onBeforeUnmount(() => clearInterval(tick));
 
-const ROLES = { marshal: 'Marshal timing', racepack: 'Petugas race pack', admin: 'Admin', panitia: 'Panitia', bendahara: 'Bendahara' };
+const ROLES = { marshal: 'Marshal timing', racepack: 'Petugas race pack', admin: 'Admin', panitia: 'Panitia', bendahara: 'Bendahara', dropbag: 'Petugas drop bag' };
 const user = computed(() => state.session.user);
 const initials = computed(() => (user.value.name || '?').split(/\s+/).map((w) => w[0]).slice(0, 2).join('').toUpperCase());
 const offset = computed(() => {

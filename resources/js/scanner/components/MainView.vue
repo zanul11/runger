@@ -1,12 +1,13 @@
 <script setup>
 import { computed, onBeforeUnmount, onMounted, ref, watch } from 'vue';
-import { state, canTiming, canRacepack, canAdmin, isPanitia, isBendahara } from '../store.js';
+import { state, canTiming, canRacepack, canDropbag, canAdmin, isPanitia, isBendahara } from '../store.js';
 import { syncSoon } from '../sync.js';
 import Icon from './Icon.vue';
 import MenuSheet from './MenuSheet.vue';
 import InstallCard from './InstallCard.vue';
 import TimingPanel from './TimingPanel.vue';
 import RacepackPanel from './RacepackPanel.vue';
+import DropbagPanel from './DropbagPanel.vue';
 import gtrLogo from '../assets/gtr-logo.png';
 import ParticipantsView from './ParticipantsView.vue';
 import PrepView from './PrepView.vue';
@@ -16,20 +17,21 @@ import AdminPanel from './admin/AdminPanel.vue';
 import LocationPicker from './admin/LocationPicker.vue';
 
 const point = computed(() => state.session.timing_point);
-// Admin: Kontrol + Scan (lokasi dipilih dulu). Marshal: timing. Petugas racepack: race pack.
+// Admin: Kontrol + Scan (lokasi dipilih dulu). Marshal: timing. Petugas racepack: race pack. Petugas drop bag: drop bag.
 const modes = computed(() => (canAdmin() ? ['admin', 'scan'] : [
     ...(canTiming() ? ['timing'] : []),
     ...(canRacepack() ? ['racepack'] : []),
+    ...(canDropbag() ? ['dropbag'] : []),
 ]));
 const mode = ref(null);
 /** Mode yang benar-benar tampil: tab Scan admin = timing / racepack sesuai lokasi pilihan (null = belum pilih). */
 const active = computed(() => {
     if (mode.value !== 'scan') return mode.value;
-    if (state.adminLocation === 'racepack') return 'racepack';
+    if (state.adminLocation === 'racepack' || state.adminLocation === 'dropbag') return state.adminLocation;
     return state.adminLocation != null && point.value?.id === state.adminLocation ? 'timing' : null;
 });
-const scanLabel = computed(() => (active.value === 'racepack' ? 'Race Pack' : active.value === 'timing' ? point.value?.code : null));
-const MODE_LABEL = { timing: 'Timing', racepack: 'Race Pack', admin: 'Kontrol' };
+const scanLabel = computed(() => (active.value === 'racepack' ? 'Race Pack' : active.value === 'dropbag' ? 'Drop Bag' : active.value === 'timing' ? point.value?.code : null));
+const MODE_LABEL = { timing: 'Timing', racepack: 'Race Pack', dropbag: 'Drop Bag', admin: 'Kontrol' };
 const view = ref('main');   // main | participants | prep | roster | expenses (layar penuh)
 const menu = ref(false);
 const toast = ref(null);
@@ -126,12 +128,19 @@ function openParticipants() {
                 <b class="num">{{ state.rosterCount }}</b>
             </button>
         </section>
-        <section v-else class="locbar" :class="active === 'racepack' ? 'rp' : ''">
+        <section v-else class="locbar" :class="active === 'racepack' || active === 'dropbag' ? 'rp' : ''">
             <template v-if="active === 'timing'">
                 <div class="loc-badge">{{ point?.code ?? '—' }}</div>
                 <div class="loc-text">
                     <small>Pos timing</small>
                     <strong>{{ point?.name ?? 'Belum ditugaskan' }}</strong>
+                </div>
+            </template>
+            <template v-else-if="active === 'dropbag'">
+                <div class="loc-badge"><Icon name="package" :size="24" /></div>
+                <div class="loc-text">
+                    <small>Penitipan</small>
+                    <strong>Drop Bag</strong>
                 </div>
             </template>
             <template v-else>
@@ -193,6 +202,7 @@ function openParticipants() {
                 <div class="stage"><div class="stage-idle"><Icon name="map-off" :size="40" /><span class="hint">Akun ini belum ditugaskan ke pos timing.<br>Hubungi admin.</span></div></div>
             </div>
             <RacepackPanel v-else-if="active === 'racepack'" />
+            <DropbagPanel v-else-if="active === 'dropbag'" />
             <AdminPanel v-else-if="active === 'admin'" @notify="notify" />
             <div v-else class="panel">
                 <div class="alert bad"><Icon name="lock" :size="20" /><span>Akun ini tidak punya akses GTR Crew.</span></div>

@@ -195,6 +195,10 @@ export function canRacepack() {
     return ['racepack', 'admin'].includes(state.session?.user?.role);
 }
 
+export function canDropbag() {
+    return ['dropbag', 'admin'].includes(state.session?.user?.role);
+}
+
 /**
  * Admin memilih lokasi sebelum scan: 'racepack' (meja pengambilan) atau id pos timing.
  * Pindah pos butuh sinyal (server mencatat pos admin & mengirim data pos tsb); memilih pos yang
@@ -202,8 +206,8 @@ export function canRacepack() {
  */
 export async function chooseAdminLocation(loc) {
     const token = state.session?.token;
-    if (loc === 'racepack') {
-        state.adminLocation = 'racepack';
+    if (loc === 'racepack' || loc === 'dropbag') {
+        state.adminLocation = loc;
         if (state.session?.timing_point && navigator.onLine) {
             // Lepas pos timing supaya tidak tercatat sebagai marshal pos itu (best effort).
             adminApi('/location', { method: 'POST', body: { timing_point_id: null } })
@@ -419,6 +423,43 @@ export async function participantOverview() {
     return list
         .map((p) => ({ ...p, passes_ms: passed.get(p.bib) ?? [], passed_at_ms: passed.get(p.bib)?.[0] ?? null }))
         .sort((a, b) => Number(a.bib) - Number(b.bib));
+}
+
+// -------------------------------------------------------------- Drop bag ----
+
+/**
+ * Drop bag (wajib online — dipakai bersama antar-meja). Jawaban server: status
+ * empty | stored | returned | not_found | not_paid | duplicate, plus data peserta & drop bag.
+ * Kode = nomor BIB / QR BIB / QR e-ticket (sama dengan racepack).
+ */
+async function dropbagCall(path, opts) {
+    try {
+        return await api('/dropbag' + path, { token: state.session?.token, timeout: 8000, ...opts });
+    } catch (e) {
+        if (e instanceof ApiError && !e.retryable && e.status !== 401) {
+            return { status: e.body?.status ?? 'error', participant: e.body?.participant ?? null, message: e.body?.message };
+        }
+        throw e;
+    }
+}
+
+export async function dropbagLookup(raw) {
+    const code = parseRacepackCode(raw);
+    if (!code) return { status: 'invalid', participant: null, code: null };
+    const res = await dropbagCall(`/lookup?code=${encodeURIComponent(code.value)}`);
+    return { ...res, code: code.value };
+}
+
+export function dropbagStore(code, number) {
+    return dropbagCall('/store', { method: 'POST', body: { code, number } });
+}
+
+export function dropbagReturn(code) {
+    return dropbagCall('/return', { method: 'POST', body: { code } });
+}
+
+export function dropbagHistory() {
+    return api('/dropbag/history', { token: state.session?.token, timeout: 15000 });
 }
 
 /** Semua peserta di HP (untuk pencarian nama di meja racepack). */

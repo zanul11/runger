@@ -2,10 +2,13 @@
 
 namespace App\Http\Controllers;
 
+use App\Casts\DateTimeMs;
 use App\Models\GtrCategory;
+use App\Models\GtrRegistration;
 use App\Models\GtrResult;
 use App\Models\GtrSetting;
 use App\Support\Bib;
+use Illuminate\Support\Collection;
 
 /**
  * Kiosk "Cek Hasil" (publik, tanpa login): sama dengan Cek BIB — layar + mesin QR scanner yang
@@ -16,8 +19,9 @@ use App\Support\Bib;
  *
  * Isi hasil = data yang memang publik di halaman Results / Live Tracking:
  *  - results_published = true → hasil resmi: FINISHER (waktu + peringkat), DNF, DQ.
- *  - belum dipublikasikan     → HASIL SEMENTARA: hanya FINISHER. Status lain disembunyikan, karena
- *    selama lomba pelari yang masih di lintasan terhitung DNF dan DQ masih menunggu review admin.
+ *  - belum dipublikasikan     → HASIL SEMENTARA: semua pelari yang sudah punya waktu finish, dihitung
+ *    dari start & finish saja (CP wajib / cut-off tidak dicek), peringkat sementara dari gun time.
+ *    Pelari yang masih di lintasan (DNF selama lomba) disembunyikan.
  *  - DNS / belum ada hasil    → result = null ("Hasil belum tersedia").
  */
 class GtrResultCheckController extends GtrBibCheckController
@@ -44,14 +48,17 @@ class GtrResultCheckController extends GtrBibCheckController
         $payload = parent::roster();
         $published = (bool) GtrSetting::first()?->results_published;
         $km = GtrCategory::pluck('total_km', 'id')->map(fn ($v) => (float) $v);
-        $statuses = $published
-            ? [GtrResult::STATUS_FINISHER, GtrResult::STATUS_DNF, GtrResult::STATUS_DQ]
-            : [GtrResult::STATUS_FINISHER];
+        $query = $published
+            ? GtrResult::query()->whereIn('status', [GtrResult::STATUS_FINISHER, GtrResult::STATUS_DNF, GtrResult::STATUS_DQ])
+            : GtrResult::query()->whereNotNull('gun_time_ms');
 
-        $results = GtrResult::query()->whereIn('status', $statuses)
+        $results = $query
             ->with('registration:id,gtr_category_id,bib_number,gender')
-            ->get(['id', 'gtr_registration_id', 'status', 'gun_time_ms', 'net_time_ms', 'rank_overall', 'rank_gender'])
+            ->get(['id', 'gtr_registration_id', 'status', 'gun_time_ms', 'net_time_ms', 'finish_time', 'rank_overall', 'rank_gender'])
             ->filter(fn (GtrResult $r) => $r->registration && isset($payload['runners'][Bib::normalize($r->registration->bib_number)]));
+        if (! $published) {
+            self::provisional($results);
+        }
 
         // Pembagi peringkat: jumlah finisher berperingkat per kategori & per kategori+gender.
         $ranked = $results->filter(fn (GtrResult $r) => $r->status === GtrResult::STATUS_FINISHER && $r->rank_overall !== null);
@@ -89,10 +96,40 @@ class GtrResultCheckController extends GtrBibCheckController
             $payload['categories'][$c->id]['route'] = self::routeSvg($c->route_points ?? []);
         }
 
+        // Kode registrasi (QR e-ticket, "GTR2026…") → BIB, supaya peserta bisa cek hasil tanpa BIB.
+        $payload['regs'] = GtrRegistration::query()->raceEligible()->whereNotNull('nomor_registrasi')
+            ->pluck('bib_number', 'nomor_registrasi')
+            ->map(fn ($bib) => Bib::normalize($bib))
+            ->filter(fn ($bib) => $bib !== null && isset($payload['runners'][$bib]))
+            ->all();
+
         $payload['published'] = $published;
         $payload['results'] = $results->count();
 
         return $payload;
+    }
+
+    /**
+     * Hasil sementara: setiap pelari dengan waktu finish = FINISHER, peringkat ulang per kategori
+     * (overall & gender) dari gun time → finish → BIB, tanpa melihat CP wajib / cut-off.
+     * Hanya mengubah model di memori, tidak disimpan.
+     */
+    private static function provisional(Collection $results): void
+    {
+        $sorted = $results->sortBy([
+            fn (GtrResult $a, GtrResult $b) => $a->gun_time_ms <=> $b->gun_time_ms,
+            fn (GtrResult $a, GtrResult $b) => DateTimeMs::toMs($a->finish_time) <=> DateTimeMs::toMs($b->finish_time),
+            fn (GtrResult $a, GtrResult $b) => (int) $a->registration->bib_number <=> (int) $b->registration->bib_number,
+        ]);
+        $overall = [];
+        $gender = [];
+        foreach ($sorted as $r) {
+            $cat = $r->registration->gtr_category_id;
+            $g = $r->registration->genderCode();
+            $r->status = GtrResult::STATUS_FINISHER;
+            $r->rank_overall = $overall[$cat] = ($overall[$cat] ?? 0) + 1;
+            $r->rank_gender = $g ? ($gender[$cat.'-'.$g] = ($gender[$cat.'-'.$g] ?? 0) + 1) : null;
+        }
     }
 
     /**

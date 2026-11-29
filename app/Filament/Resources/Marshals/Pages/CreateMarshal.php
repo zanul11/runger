@@ -15,12 +15,12 @@ class CreateMarshal extends CreateRecord
 
     /**
      * Marshal: user + assignment ke pos dalam satu transaksi (MarshalService).
-     * Panitia / bendahara: user saja (tanpa pos) — Persiapan / Pengeluaran.
+     * Panitia / bendahara / drop bag: user saja (tanpa pos) — Persiapan / Pengeluaran / Drop Bag.
      */
     protected function handleRecordCreation(array $data): Model
     {
         $role = $data['role'] ?? User::ROLE_MARSHAL;
-        if (in_array($role, [User::ROLE_PANITIA, User::ROLE_BENDAHARA], true)) {
+        if (in_array($role, [User::ROLE_PANITIA, User::ROLE_BENDAHARA, User::ROLE_DROPBAG], true)) {
             return User::create([
                 'name' => $data['name'],
                 'username' => $data['username'],

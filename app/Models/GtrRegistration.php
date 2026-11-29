@@ -22,6 +22,8 @@ class GtrRegistration extends Model
         'racepack_collected_at' => 'datetime',
         'h7_reminder_sent_at' => 'datetime',
         'briefing_sent_at' => 'datetime',
+        'dropbag_at' => 'datetime',
+        'dropbag_returned_at' => 'datetime',
     ];
 
     public const SIZES = ['XS', 'S', 'M', 'L', 'XL', '2XL', '3XL', '4XL', '5XL'];
@@ -382,6 +384,18 @@ class GtrRegistration extends Model
     public function racepackCollector(): BelongsTo
     {
         return $this->belongsTo(User::class, 'racepack_collected_by');
+    }
+
+    /** Petugas yang menerima drop bag (GTR Crew → Drop Bag). */
+    public function dropbagReceiver(): BelongsTo
+    {
+        return $this->belongsTo(User::class, 'dropbag_by');
+    }
+
+    /** Petugas yang menyerahkan kembali drop bag setelah finish. */
+    public function dropbagReturner(): BelongsTo
+    {
+        return $this->belongsTo(User::class, 'dropbag_returned_by');
     }
 
     /** Foto race yang ditandai dengan BIB peserta ini. */

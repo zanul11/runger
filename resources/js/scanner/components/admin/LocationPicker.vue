@@ -30,6 +30,11 @@ async function pick(loc, label) {
             <span class="grow"><b>Meja Race Pack</b><small>Scan QR e-ticket / BIB saat racepack diambil</small></span>
             <Icon name="chevron-right" :size="20" />
         </button>
+        <button class="locpick rp" :disabled="!!busy" @click="pick('dropbag', 'Drop Bag')">
+            <span class="loc-badge"><Icon name="package" :size="22" /></span>
+            <span class="grow"><b>Meja Drop Bag</b><small>Scan BIB → catat / lihat nomor drop bag</small></span>
+            <Icon name="chevron-right" :size="20" />
+        </button>
 
         <div class="section-title"><span>Pos timing (scan BIB)</span></div>
         <button v-for="p in state.session.points ?? []" :key="p.id" class="locpick" :disabled="!!busy" @click="pick(p.id, `${p.code} · ${p.name}`)">

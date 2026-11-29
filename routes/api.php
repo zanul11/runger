@@ -1,6 +1,7 @@
 <?php
 
 use App\Http\Controllers\Api\Timing\AdminController;
+use App\Http\Controllers\Api\Timing\DropbagController;
 use App\Http\Controllers\Api\Timing\ExpenseController;
 use App\Http\Controllers\Api\Timing\PrepController;
 use App\Http\Controllers\Api\Timing\RacepackController;
@@ -14,12 +15,13 @@ use Illuminate\Support\Facades\Route;
 // ===== Modul TIMING GTR (aplikasi panitia GTR Crew /crew) =====
 // Role: marshal = scan timing · racepack = pengambilan racepack · admin = Kontrol + boleh scan
 // timing (di pos yang ia pilih lewat /admin/location) & racepack · panitia = hanya Persiapan
-// (session / time / prep; endpoint lain punya middleware role sendiri) · bendahara = Pengeluaran.
+// (session / time / prep; endpoint lain punya middleware role sendiri) · bendahara = Pengeluaran
+// · dropbag = Drop Bag (scan BIB → catat / lihat nomor drop bag).
 Route::prefix('timing')->name('timing.')->group(function () {
     // Login → token Sanctum per device.
     Route::post('/session', [SessionController::class, 'store'])->middleware('throttle:30,1')->name('session.store');
 
-    Route::middleware(['auth:sanctum', 'api.role:marshal,racepack,admin,panitia,bendahara'])->group(function () {
+    Route::middleware(['auth:sanctum', 'api.role:marshal,racepack,admin,panitia,bendahara,dropbag'])->group(function () {
         Route::get('/session', [SessionController::class, 'show'])->name('session.show');
         Route::delete('/session', [SessionController::class, 'destroy'])->name('session.destroy');
         Route::get('/time', TimeController::class)->name('time');
@@ -32,6 +34,15 @@ Route::prefix('timing')->name('timing.')->group(function () {
             Route::get('/racepack/history', [RacepackController::class, 'history'])->name('racepack.history');
             Route::post('/racepack/cancel', [RacepackController::class, 'cancel'])->middleware('api.admin')->name('racepack.cancel');
         });
+
+        // Drop bag race day: dropbag & admin (wajib online, dipakai bersama antar-meja).
+        Route::prefix('dropbag')->name('dropbag.')->controller(DropbagController::class)
+            ->middleware('api.role:dropbag,admin')->group(function () {
+                Route::get('/lookup', 'lookup')->name('lookup');
+                Route::post('/store', 'store')->name('store');
+                Route::post('/return', 'returnBag')->name('return');
+                Route::get('/history', 'history')->name('history');
+            });
 
         // Checklist persiapan panitia: semua akun GTR Crew boleh lihat; centang & kelola item hanya
         // role panitia (dan admin). Versi baca-saja publik: /crew/persiapan.
