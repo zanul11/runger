@@ -27,15 +27,15 @@ class RunnerPasswordController extends Controller
         } catch (\Throwable $e) {
             Log::error('Gagal kirim link reset password peserta: ' . $e->getMessage());
 
-            return back()->withErrors(['email' => 'Email gagal dikirim, silakan coba lagi beberapa saat lagi.'])->onlyInput('email');
+            return back()->withErrors(['email' => __('Email gagal dikirim, silakan coba lagi beberapa saat lagi.')])->onlyInput('email');
         }
 
         if ($status === PasswordBroker::RESET_THROTTLED) {
-            return back()->withErrors(['email' => 'Link baru saja dikirim. Tunggu 1 menit sebelum meminta lagi.'])->onlyInput('email');
+            return back()->withErrors(['email' => __('Link baru saja dikirim. Tunggu 1 menit sebelum meminta lagi.')])->onlyInput('email');
         }
 
         // Pesan sama untuk email terdaftar maupun tidak, supaya daftar email peserta tidak bisa ditebak.
-        return back()->with('success', 'Jika email tersebut terdaftar, link untuk membuat password baru sudah kami kirim. Cek juga folder spam.');
+        return back()->with('success', __('Jika email tersebut terdaftar, link untuk membuat password baru sudah kami kirim. Cek juga folder spam.'));
     }
 
     public function showReset(Request $request, string $token)
@@ -65,10 +65,10 @@ class RunnerPasswordController extends Controller
         );
 
         if ($status !== PasswordBroker::PASSWORD_RESET) {
-            return back()->withErrors(['email' => 'Link reset tidak valid atau sudah kedaluwarsa. Silakan minta link baru.'])->onlyInput('email');
+            return back()->withErrors(['email' => __('Link reset tidak valid atau sudah kedaluwarsa. Silakan minta link baru.')])->onlyInput('email');
         }
 
-        return redirect()->route('gtr.login')->with('success', 'Password berhasil diganti. Silakan masuk dengan password baru.');
+        return redirect()->route('gtr.login')->with('success', __('Password berhasil diganti. Silakan masuk dengan password baru.'));
     }
 
     public function update(Request $request)
@@ -77,11 +77,11 @@ class RunnerPasswordController extends Controller
             'current_password' => ['required', 'current_password:runner'],
             'password' => ['required', 'confirmed', 'different:current_password', Password::min(8)->letters()->mixedCase()->numbers()],
         ], [
-            'current_password.current_password' => 'Password lama salah.',
-            'password.different' => 'Password baru harus berbeda dari password lama.',
+            'current_password.current_password' => __('Password lama salah.'),
+            'password.different' => __('Password baru harus berbeda dari password lama.'),
         ], [
-            'current_password' => 'password lama',
-            'password' => 'password baru',
+            'current_password' => __('password lama'),
+            'password' => __('password baru'),
         ]);
 
         $runner = Auth::guard('runner')->user();
@@ -90,6 +90,6 @@ class RunnerPasswordController extends Controller
 
         $request->session()->regenerate();
 
-        return redirect()->route('gtr.account.profile')->with('success', 'Password berhasil diganti.');
+        return redirect()->route('gtr.account.profile')->with('success', __('Password berhasil diganti.'));
     }
 }

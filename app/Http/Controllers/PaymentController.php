@@ -119,12 +119,12 @@ class PaymentController extends Controller
         abort_unless($registration->runner_id === $runner->id, 403);
 
         if ($registration->payment_status === 'paid') {
-            return redirect()->route('gtr.account.transaction')->with('success', 'Pendaftaran ini sudah dibayar.');
+            return redirect()->route('gtr.account.transaction')->with('success', __('Pendaftaran ini sudah dibayar.'));
         }
 
         // Setelah pendaftaran ditutup, pembayaran online juga dikunci.
         if (GtrSetting::registrationClosed()) {
-            return redirect()->route('gtr.account.transaction')->with('success', 'Maaf, pendaftaran & pembayaran GTR 2026 sudah ditutup.');
+            return redirect()->route('gtr.account.transaction')->with('success', __('Maaf, pendaftaran & pembayaran GTR 2026 sudah ditutup.'));
         }
 
         $registration->loadMissing('category');
@@ -132,7 +132,7 @@ class PaymentController extends Controller
         $amount = $registration->baseAmount();
 
         if ($amount <= 0) {
-            return back()->with('success', 'Nominal pembayaran belum tersedia. Hubungi panitia.');
+            return back()->with('success', __('Nominal pembayaran belum tersedia. Hubungi panitia.'));
         }
 
         // Total yang ditagih = biaya pendaftaran + biaya layanan (0 bila non-QRIS).
@@ -196,7 +196,7 @@ class PaymentController extends Controller
         } catch (\Throwable $e) {
             Log::error('Midtrans Snap create error: ' . $e->getMessage());
 
-            return back()->with('success', 'Gagal membuat transaksi pembayaran. Silakan coba lagi.');
+            return back()->with('success', __('Gagal membuat transaksi pembayaran. Silakan coba lagi.'));
         }
 
         // Catat attempt pembayaran (riwayat per order_id). amount = total ditagih (termasuk biaya admin).

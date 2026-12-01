@@ -5,7 +5,7 @@
  * - Tile peta (OpenTopoMap, CARTO, Esri): cache-first, dibatasi jumlahnya.
  * Request lain (POST, API, admin) tidak disentuh.
  */
-const VERSION = 'v1';
+const VERSION = 'v3';
 const PAGES = 'runger-pages-' + VERSION;
 const STATIC = 'runger-static-' + VERSION;
 const TILES = 'runger-tiles-' + VERSION;

@@ -21,21 +21,20 @@
 @push('styles')
 @verbatim
 <style>
-  .pb-back{display:inline-flex;align-items:center;gap:6px;margin-bottom:12px;font-weight:700;font-size:12px;color:var(--soft)}
-  .pb-note{font-size:12.5px;color:var(--soft);line-height:1.5;margin-bottom:12px}
+  .pb-back{display:inline-flex;align-items:center;gap:6px;min-height:44px;margin:-8px 0 4px;font-weight:700;font-size:13px;color:var(--soft)}
+  .pb-note{font-size:13px;color:var(--soft);line-height:1.55;margin-bottom:14px}
   .pb-note b{color:var(--text)}
-  .pb-mode{display:flex;gap:4px;padding:4px;margin-bottom:12px;border-radius:999px;background:#fff;border:1px solid var(--line)}
-  .pb-mode a{flex:1;text-align:center;padding:9px;border-radius:999px;font-weight:800;font-size:11.5px;letter-spacing:.04em;text-transform:uppercase;color:var(--soft)}
-  .pb-mode a.on{background:#101010;color:#fff}
-  .pb-frame{background:#fff;border-radius:18px;padding:12px;border:1px solid var(--line);box-shadow:0 10px 26px rgba(15,24,48,.08)}
+  .pb-mode{display:grid;grid-template-columns:1fr 1fr;gap:4px;padding:4px;margin-bottom:14px;border-radius:16px;background:var(--surface-2);border:1px solid var(--line)}
+  .pb-mode a{display:flex;align-items:center;justify-content:center;min-height:44px;border-radius:12px;font-family:var(--display);font-weight:800;font-stretch:110%;font-style:italic;font-size:13px;letter-spacing:.02em;text-transform:uppercase;color:var(--soft)}
+  .pb-mode a.on{background:var(--red);color:#fff;box-shadow:0 6px 16px color-mix(in srgb,var(--red) 30%,transparent)}
+  /* bingkai pace band: tetap putih (pratinjau hasil cetak/gambar) */
+  .pb-frame{background:#fff;border-radius:var(--r);padding:12px;border:1px solid var(--line);box-shadow:var(--shadow-lg)}
   .pb-frame svg{display:block;width:100%;height:auto}
   .pb-actions{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:14px}
-  .pb-btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;padding:13px;border-radius:12px;border:none;font-family:'Poppins',sans-serif;font-weight:800;font-size:12.5px;letter-spacing:.03em;text-transform:uppercase;cursor:pointer}
-  .pb-btn.dark{background:#101010;color:#fff}
-  .pb-btn.light{background:#fff;color:#101010;border:1px solid var(--line)}
-  .pb-edit{display:block;text-align:center;margin-top:12px;font-weight:700;font-size:12.5px;color:var(--blue)}
+  .pb-edit{display:flex;align-items:center;justify-content:center;min-height:44px;margin-top:8px;font-size:13px}
   @media print{
-    .app-top,.app-tabs,.pb-back,.pb-note,.pb-actions,.pb-edit,.pb-mode{display:none!important}
+    .app-top,.app-tabs,.pb-back,.sec-title,.pb-note,.pb-actions,.pb-edit,.pb-mode{display:none!important}
+    html,body{background:#fff!important}
     .app-main{padding:0!important}
     .pb-frame{border:none;box-shadow:none;padding:0;width:70mm}
   }
@@ -44,20 +43,22 @@
 @endpush
 
 @section('content')
-<a class="pb-back" href="{{ route('gtr.account.race.detail', $reg) }}">← Detail Race</a>
+<a class="pb-back" href="{{ route('gtr.account.race.detail', $reg) }}">← {{ __('Detail Race') }}</a>
+<div class="sec-title">Pace Band · {{ $cat->distance }}</div>
+
 
 <p class="pb-note">
   @if($isDefault)
-    Target belum kamu simpan — pace band ini memakai estimasi bawaan <b>{{ $hm($target) }}</b>.
+    {!! __('Target belum kamu simpan — pace band ini memakai estimasi bawaan :t.', ['t' => '<b>' . e($hm($target)) . '</b>']) !!}
   @else
-    Target finish kamu: <b>{{ $hm($target) }}</b>.
+    {!! __('Target finish kamu: :t.', ['t' => '<b>' . e($hm($target)) . '</b>']) !!}
   @endif
-  Simpan ke galeri untuk wallpaper HP, atau cetak lalu tempel di lengan.
+  {{ __('Simpan ke galeri untuk wallpaper HP, atau cetak lalu tempel di lengan.') }}
 </p>
 
 <div class="pb-mode">
-  <a href="{{ route('gtr.account.race.paceband', [$reg, 'mode' => 'pos']) }}" @class(['on' => $mode === 'pos'])>Per Pos</a>
-  <a href="{{ route('gtr.account.race.paceband', [$reg, 'mode' => 'km']) }}" @class(['on' => $mode === 'km'])>Per KM</a>
+  <a href="{{ route('gtr.account.race.paceband', [$reg, 'mode' => 'pos']) }}" @class(['on' => $mode === 'pos'])>{{ __('Per Pos') }}</a>
+  <a href="{{ route('gtr.account.race.paceband', [$reg, 'mode' => 'km']) }}" @class(['on' => $mode === 'km'])>{{ __('Per KM') }}</a>
 </div>
 
 <div class="pb-frame">
@@ -65,7 +66,7 @@
     <rect width="{{ $W }}" height="{{ $H }}" fill="#ffffff"/>
     {{-- header --}}
     <rect width="{{ $W }}" height="{{ $head - 14 }}" fill="#101010"/>
-    <rect y="{{ $head - 16 }}" width="{{ $W }}" height="3" fill="#E53935"/>
+    <rect y="{{ $head - 16 }}" width="{{ $W }}" height="3" fill="#D32F2F"/>
     <text x="18" y="30" fill="#FF8A80" font-size="10" font-weight="700" letter-spacing="1.6">GERUNG TRAIL RUN 2026</text>
     <text x="18" y="66" fill="#ffffff" font-size="34" font-weight="900">{{ $cat->distance }}</text>
     <text x="18" y="86" fill="#B4B4B4" font-size="11" font-weight="700">{{ \Illuminate\Support\Str::limit($reg->full_name, 26) }}{{ $reg->bib_number ? ' · BIB ' . $reg->bib_number : '' }}</text>
@@ -77,8 +78,8 @@
       @php $y = $head; @endphp
       <text x="18" y="{{ $y + 14 }}" fill="#9A9A9A" font-size="8.5" font-weight="700" letter-spacing="1">KM</text>
       <text x="72" y="{{ $y + 14 }}" fill="#9A9A9A" font-size="8.5" font-weight="700" letter-spacing="1">PACE</text>
-      <text x="140" y="{{ $y + 14 }}" fill="#9A9A9A" font-size="8.5" font-weight="700" letter-spacing="1">ELEVASI</text>
-      <text x="{{ $W - 18 }}" y="{{ $y + 14 }}" fill="#9A9A9A" font-size="8.5" font-weight="700" letter-spacing="1" text-anchor="end">JAM</text>
+      <text x="140" y="{{ $y + 14 }}" fill="#9A9A9A" font-size="8.5" font-weight="700" letter-spacing="1">{{ mb_strtoupper(__('Elevasi')) }}</text>
+      <text x="{{ $W - 18 }}" y="{{ $y + 14 }}" fill="#9A9A9A" font-size="8.5" font-weight="700" letter-spacing="1" text-anchor="end">{{ mb_strtoupper(__('Jam tempuh')) }}</text>
       @php $y += $kmHead; @endphp
       @foreach($splits as $i => $s)
         @if($i % 2 === 0)<rect x="10" y="{{ $y }}" width="{{ $W - 20 }}" height="{{ $kmH }}" rx="7" fill="#F5F5F5"/>@endif
@@ -104,7 +105,7 @@
       @if($i > 0 && $row['segment'])
         @php $s = $row['segment']; @endphp
         <line x1="45" y1="{{ $y }}" x2="45" y2="{{ $y + $segH }}" stroke="#D4D4D4" stroke-width="2" stroke-dasharray="3 3"/>
-        <text x="60" y="{{ $y + 15 }}" fill="#6B6B6B" font-size="10" font-weight="700">{{ number_format($s['dist'], 1) }} km   ↗{{ $s['gain'] }} ↘{{ $s['loss'] }} m   {{ $s['label'] }}</text>
+        <text x="60" y="{{ $y + 15 }}" fill="#6B6B6B" font-size="10" font-weight="700">{{ number_format($s['dist'], 1) }} km   ↗{{ $s['gain'] }} ↘{{ $s['loss'] }} m   {{ __($s['label']) }}</text>
         @php $y += $segH; @endphp
       @endif
       <rect x="10" y="{{ $y + 3 }}" width="{{ $W - 20 }}" height="{{ $rowH - 6 }}" rx="9" fill="#F5F5F5"/>
@@ -123,15 +124,15 @@
     @endforeach
     @endif
 
-    <text x="{{ $W / 2 }}" y="{{ $H - 16 }}" fill="#9A9A9A" font-size="9" font-weight="700" text-anchor="middle">Estimasi dari jarak &amp; elevasi · runger · tetap ikuti arahan marshal</text>
+    <text x="{{ $W / 2 }}" y="{{ $H - 16 }}" fill="#9A9A9A" font-size="9" font-weight="700" text-anchor="middle">{{ __('Estimasi dari jarak & elevasi · runger · tetap ikuti arahan marshal') }}</text>
   </svg>
 </div>
 
 <div class="pb-actions">
-  <button type="button" class="pb-btn dark" id="pb-download">Simpan Gambar</button>
-  <button type="button" class="pb-btn light" onclick="window.print()">Cetak</button>
+  <button type="button" class="btn" id="pb-download">{{ __('Simpan Gambar') }}</button>
+  <button type="button" class="btn-2" onclick="window.print()">{{ __('Cetak') }}</button>
 </div>
-<a class="pb-edit" href="{{ route('gtr.account.category', $cat) }}#race-plan">Ubah target di Estimasi →</a>
+<a class="pb-edit link" href="{{ route('gtr.account.category', $cat) }}#race-plan">{{ __('Ubah target di Estimasi →') }}</a>
 @endsection
 
 @push('scripts')

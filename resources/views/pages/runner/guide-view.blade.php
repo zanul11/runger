@@ -5,48 +5,46 @@
 @push('styles')
 @verbatim
 <style>
-  .back{display:inline-flex;align-items:center;gap:6px;margin-bottom:14px;font-weight:700;font-size:12.5px;color:var(--blue)}
-  .rg-meta{font-weight:700;font-size:10.5px;letter-spacing:.08em;text-transform:uppercase;color:var(--mute);margin:-10px 0 14px}
+  .back{display:inline-flex;align-items:center;gap:6px;min-height:44px;margin:-8px 0 6px;font-weight:700;font-size:13px;color:var(--link)}
+  .rg-meta{display:inline-flex;font-weight:800;font-size:11px;letter-spacing:.08em;text-transform:uppercase;color:var(--mute);margin:-8px 0 16px}
   .rg-acts{display:flex;gap:8px;margin-bottom:16px}
-  .rg-acts a{flex:1;display:inline-flex;align-items:center;justify-content:center;gap:7px;padding:11px 12px;border-radius:12px;
-    font-weight:800;font-size:11.5px;letter-spacing:.04em;text-transform:uppercase;border:1px solid var(--line);color:var(--blue);background:#fff}
-  .rg-acts a.main{background:var(--red);border-color:var(--red);color:#fff;box-shadow:0 8px 18px rgba(229,57,53,.3)}
-  .rg-acts svg{width:15px;height:15px}
+  .rg-acts .btn{flex:1}
+  .rg-acts .btn-2{flex:0 0 auto;color:var(--link)}
 
   .rg-pages{display:flex;flex-direction:column;gap:12px}
-  .rg-page{position:relative;display:block;border-radius:14px;overflow:hidden;background:#141414;border:1px solid var(--line);aspect-ratio:var(--ar,1080/1350);box-shadow:0 6px 20px rgba(15,24,48,.08)}
+  .rg-page{position:relative;display:block;border-radius:var(--r-sm);overflow:hidden;background:var(--bar-2);border:1px solid var(--line);aspect-ratio:var(--ar,1080/1350);box-shadow:var(--shadow)}
   .rg-page canvas,.rg-page img{display:block;width:100%;height:100%}
-  .rg-page .ld{position:absolute;inset:0;display:grid;place-items:center;font-weight:700;font-size:11px;letter-spacing:.12em;text-transform:uppercase;color:rgba(255,255,255,.5)}
+  .rg-page .ld{position:absolute;inset:0;display:grid;place-items:center;font-weight:700;font-size:11px;letter-spacing:.08em;text-transform:uppercase;color:rgba(255,255,255,.72)}
   .rg-page.done .ld{display:none}
   .rg-fallback[hidden]{display:none}
-  .rg-pg{position:fixed;left:50%;bottom:calc(84px + env(safe-area-inset-bottom));z-index:25;transform:translate(-50%,20px);opacity:0;pointer-events:none;
-    transition:transform .25s,opacity .25s;padding:7px 14px;border-radius:999px;background:rgba(15,24,48,.88);color:#fff;
-    font-weight:800;font-size:11px;letter-spacing:.12em;box-shadow:0 8px 22px rgba(15,24,48,.3)}
-  .rg-pg.show{transform:translate(-50%,0);opacity:1}
+  .rg-pg{position:fixed;left:50%;bottom:calc(84px + env(safe-area-inset-bottom));z-index:25;transform:translate(-50%,20px) skewX(-10deg);opacity:0;pointer-events:none;
+    transition:transform .25s,opacity .25s;padding:7px 14px;border-radius:8px;background:var(--red);color:#fff;
+    font-family:var(--display);font-weight:900;font-style:italic;font-size:13px;letter-spacing:.06em;box-shadow:var(--shadow-lg)}
+  .rg-pg.show{transform:translate(-50%,0) skewX(-10deg);opacity:1}
 </style>
 @endverbatim
 @endpush
 
 @section('content')
-<a class="back" href="{{ route('gtr.account.guide') }}">← Race Guide &amp; Dokumen</a>
-<div class="sec-title">Official Race Guide</div>
-<div class="sec-sub">Simpan di HP biar tetap bisa dibuka saat race day.</div>
-<div class="rg-meta">{{ $slides->count() }} halaman{{ $updatedAt ? ' · diperbarui ' . $updatedAt->timezone('Asia/Makassar')->translatedFormat('d M Y, H:i') . ' WITA' : '' }}</div>
+<a class="back" href="{{ route('gtr.account.guide') }}">← {{ __('Race Guide & Dokumen') }}</a>
+<h1 class="sec-title">Official Race Guide</h1>
+<div class="sec-sub">{{ __('Simpan di HP biar tetap bisa dibuka saat race day.') }}</div>
+<div class="rg-meta">{{ __(':n halaman', ['n' => $slides->count()]) }}{{ $updatedAt ? ' · ' . __('diperbarui :d', ['d' => $updatedAt->timezone('Asia/Makassar')->translatedFormat('d M Y, H:i') . ' WITA']) : '' }}</div>
 
 <div class="rg-acts">
   @if($pdfUrl)
-    <a class="main" href="{{ route('gtr.guide.pdf') }}">
+    <a class="btn" href="{{ route('gtr.guide.pdf') }}">
       <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M12 4v12M6 11l6 6 6-6M4 20h16"/></svg>
-      Unduh PDF
+      {{ __('Unduh PDF') }}
     </a>
-    <a href="{{ $pdfUrl }}" target="_blank" rel="noopener">
+    <a class="btn-2" href="{{ $pdfUrl }}" target="_blank" rel="noopener">
       <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M14 4h6v6M20 4l-9 9M18 14v5a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1V7a1 1 0 0 1 1-1h5"/></svg>
-      Buka
+      {{ __('Buka') }}
     </a>
   @elseif($hasZip)
-    <a class="main" href="{{ route('gtr.guide.zip') }}">
+    <a class="btn" href="{{ route('gtr.guide.zip') }}">
       <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M12 4v12M6 11l6 6 6-6M4 20h16"/></svg>
-      Unduh (ZIP)
+      {{ __('Unduh (ZIP)') }}
     </a>
   @endif
 </div>
@@ -55,7 +53,7 @@
   <div id="rg-viewer" data-src="{{ $pdfUrl }}">
     <div class="rg-pages" id="rg-pages">
       @foreach($slides as $i => $url)
-        <div class="rg-page"><span class="ld">Memuat halaman {{ $i + 1 }}…</span></div>
+        <div class="rg-page"><span class="ld">{{ __('Memuat halaman :n…', ['n' => $i + 1]) }}</span></div>
       @endforeach
     </div>
   </div>
@@ -65,8 +63,8 @@
 <div class="rg-fallback" id="rg-fallback" @if($pdfUrl) hidden @endif>
   <div class="rg-pages">
     @foreach($slides as $i => $url)
-      <a class="rg-page done" href="{{ $url }}" target="_blank" rel="noopener" aria-label="Buka halaman {{ $i + 1 }}">
-        <img src="{{ $url }}" alt="Race Guide halaman {{ $i + 1 }}" loading="{{ $i < 2 ? 'eager' : 'lazy' }}" decoding="async" width="1080" height="1350">
+      <a class="rg-page done" href="{{ $url }}" target="_blank" rel="noopener" aria-label="{{ __('Buka halaman :n', ['n' => $i + 1]) }}">
+        <img src="{{ $url }}" alt="{{ __('Race Guide halaman :n', ['n' => $i + 1]) }}" loading="{{ $i < 2 ? 'eager' : 'lazy' }}" decoding="async" width="1080" height="1350">
       </a>
     @endforeach
   </div>
@@ -88,6 +86,7 @@
   const wrap = document.getElementById('rg-pages');
   const badge = document.getElementById('rg-pg');
   const pad = n => String(n).padStart(2, '0');
+  const LOADING = @json(__('Memuat halaman :n…'));
 
   pdfjsLib.getDocument(viewer.dataset.src).promise.then(async pdf => {
     const first = (await pdf.getPage(1)).getViewport({scale: 1});
@@ -98,7 +97,7 @@
       box.className = 'rg-page';
       box.style.setProperty('--ar', first.width + '/' + first.height);
       box.dataset.n = n;
-      box.innerHTML = '<span class="ld">Memuat halaman ' + n + '…</span>';
+      box.innerHTML = '<span class="ld">' + LOADING.replace(':n', n) + '</span>';
       wrap.appendChild(box);
       boxes.push(box);
     }

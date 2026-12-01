@@ -20,7 +20,11 @@ return Application::configure(basePath: dirname(__DIR__))
         $middleware->alias([
             'api.admin' => \App\Http\Middleware\EnsureApiAdmin::class,
             'api.role' => \App\Http\Middleware\EnsureApiRole::class,
+            'runner.locale' => \App\Http\Middleware\SetRunnerLocale::class,
         ]);
+
+        // Cookie bahasa Runger App ditulis dari JS (tombol ID/EN), jadi tidak dienkripsi.
+        $middleware->encryptCookies(except: ['runger_lang']);
 
         // API timing: simpan BIB persis seperti diketik/discan (audit); normalisasi di App\Support\Bib.
         $middleware->trimStrings(except: [fn (Request $request) => $request->is('api/timing/*')]);

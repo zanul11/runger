@@ -915,11 +915,26 @@
     .nav-link{font-size:12px;letter-spacing:.02em}
     .nav-cta{padding:11px 16px}
   }
+  /* Mode Runger App: dibuka dari app (?app=1) atau PWA terpasang → sembunyikan chrome website */
+  .app-bar{display:none}
+  body.in-app nav.top,body.in-app .nav-drawer,body.in-app footer{display:none!important}
+  body.in-app{padding-top:0!important}
+  body.in-app .app-bar{display:flex}
+  @media (display-mode:standalone){
+    nav.top,.nav-drawer,footer{display:none!important}
+    body{padding-top:0!important}
+    .app-bar{display:flex}
+  }
+  .app-bar{position:sticky;top:0;z-index:90;align-items:center;gap:10px;padding:calc(10px + env(safe-area-inset-top)) 16px 10px;
+    background:rgba(10,10,10,.92);backdrop-filter:blur(14px);color:#fff;font-weight:700;font-size:14px}
+  .app-bar a{display:inline-flex;align-items:center;gap:6px;min-height:44px;padding:0 14px 0 10px;border-radius:999px;background:rgba(255,255,255,.12);color:#fff;text-decoration:none}
+  .app-bar svg{width:18px;height:18px}
 </style>
 @endverbatim
 @stack('styles')
 </head>
-<body class="@yield('bodyClass')">
+<body class="@yield('bodyClass') {{ request()->boolean('app') ? 'in-app' : '' }}">
+<div class="app-bar"><a href="{{ route('gtr.dashboard') }}"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><polyline points="15 18 9 12 15 6"/></svg>Runger App</a></div>
 @php
   $navActive = $active ?? 'home';
   $gtrNavCats = \App\Models\GtrCategory::where('is_active', true)->orderBy('sort_order')->get(['slug', 'name']);

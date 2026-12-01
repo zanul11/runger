@@ -115,7 +115,7 @@ class RunnerDashboardController extends Controller
             'timeline' => $data['timeline'],
             'cats' => $data['categories'],
             'myCatIds' => $myCatIds,
-            'today' => now('Asia/Makassar')->locale('id')->translatedFormat('l, j F Y'),
+            'today' => now('Asia/Makassar')->translatedFormat('l, j F Y'),
         ]);
     }
 
@@ -132,7 +132,7 @@ class RunnerDashboardController extends Controller
 
         $t = $data['target_finish_minutes'];
 
-        return back()->with('success', 'Race plan disimpan — target finish ' . intdiv($t, 60) . ':' . str_pad((string) ($t % 60), 2, '0', STR_PAD_LEFT) . '.');
+        return back()->with('success', __('Race plan disimpan — target finish :time.', ['time' => intdiv($t, 60) . ':' . str_pad((string) ($t % 60), 2, '0', STR_PAD_LEFT)]));
     }
 
     /** Pace band (gambar/print) dari race plan peserta. */
@@ -199,12 +199,12 @@ class RunnerDashboardController extends Controller
             'evidence_url' => ['nullable', 'url', 'max:255'],
             'attachment' => ['nullable', 'image', 'max:8192'],
         ], [
-            'message.min' => 'Jelaskan sedikit lebih detail (minimal 10 karakter).',
-            'evidence_url.url' => 'Link bukti harus berupa URL lengkap, mis. https://strava.app.link/...',
+            'message.min' => __('Jelaskan sedikit lebih detail (minimal 10 karakter).'),
+            'evidence_url.url' => __('Link bukti harus berupa URL lengkap, mis. https://strava.app.link/...'),
         ]);
 
         if (\App\Models\GtrResultRequest::where('gtr_registration_id', $registration->id)->where('status', 'pending')->count() >= 3) {
-            return back()->withInput()->withErrors(['message' => 'Masih ada 3 pengajuan yang menunggu. Tunggu jawaban panitia dulu ya.']);
+            return back()->withInput()->withErrors(['message' => __('Masih ada 3 pengajuan yang menunggu. Tunggu jawaban panitia dulu ya.')]);
         }
 
         \App\Models\GtrResultRequest::create([
@@ -215,7 +215,7 @@ class RunnerDashboardController extends Controller
             'attachment' => $request->file('attachment')?->store('gtr/corrections', 'public'),
         ]);
 
-        return back()->with('success', 'Pengajuan terkirim. Panitia akan mengecek dan jawabannya muncul di halaman ini.');
+        return back()->with('success', __('Pengajuan terkirim. Panitia akan mengecek dan jawabannya muncul di halaman ini.'));
     }
 
     /** Survei pengalaman setelah race (sekali per registrasi; bisa diubah selama survei dibuka). */
@@ -239,7 +239,7 @@ class RunnerDashboardController extends Controller
         foreach (array_keys(\App\Models\GtrFeedback::ASPECTS) as $k) {
             $rules["ratings.$k"] = [$k === 'overall' ? 'required' : 'nullable', 'integer', 'between:1,5'];
         }
-        $data = $request->validate($rules, ['ratings.overall.required' => 'Beri nilai pengalaman keseluruhan dulu ya.']);
+        $data = $request->validate($rules, ['ratings.overall.required' => __('Beri nilai pengalaman keseluruhan dulu ya.')]);
 
         \App\Models\GtrFeedback::updateOrCreate(['gtr_registration_id' => $registration->id], [
             'ratings' => array_map('intval', array_filter($data['ratings'] ?? [], fn ($v) => $v !== null && $v !== '')),
@@ -249,7 +249,7 @@ class RunnerDashboardController extends Controller
             'suggestion' => $data['suggestion'] ?? null,
         ]);
 
-        return redirect()->route('gtr.dashboard')->with('success', 'Terima kasih atas masukanmu! 🙏 Sampai jumpa di Gerung Trail Run berikutnya.');
+        return redirect()->route('gtr.dashboard')->with('success', __('Terima kasih atas masukanmu! 🙏 Sampai jumpa di Gerung Trail Run berikutnya.'));
     }
 
     /** Survei dibuka untuk peserta lunas mulai hari race. */
@@ -377,11 +377,11 @@ class RunnerDashboardController extends Controller
 
         $existing = $runner->registrations()->where('gtr_category_id', $category->id)->first();
         if ($existing) {
-            return redirect()->route('gtr.account.race')->with('success', 'Kamu sudah terdaftar di kategori ' . $category->distance . '.');
+            return redirect()->route('gtr.account.race')->with('success', __('Kamu sudah terdaftar di kategori :distance.', ['distance' => $category->distance]));
         }
 
         if (\App\Models\GtrSetting::registrationClosed()) {
-            return redirect()->route('gtr.dashboard')->with('success', 'Maaf, pendaftaran GTR 2026 sudah ditutup.');
+            return redirect()->route('gtr.dashboard')->with('success', __('Maaf, pendaftaran GTR 2026 sudah ditutup.'));
         }
 
         return view('pages.runner.register-race', [
@@ -396,11 +396,11 @@ class RunnerDashboardController extends Controller
         $runner = $this->runner();
 
         if ($runner->registrations()->where('gtr_category_id', $category->id)->exists()) {
-            return redirect()->route('gtr.account.race')->with('success', 'Kamu sudah terdaftar di kategori ' . $category->distance . '.');
+            return redirect()->route('gtr.account.race')->with('success', __('Kamu sudah terdaftar di kategori :distance.', ['distance' => $category->distance]));
         }
 
         if (\App\Models\GtrSetting::registrationClosed()) {
-            return redirect()->route('gtr.dashboard')->with('success', 'Maaf, pendaftaran GTR 2026 sudah ditutup.');
+            return redirect()->route('gtr.dashboard')->with('success', __('Maaf, pendaftaran GTR 2026 sudah ditutup.'));
         }
 
         $validated = $request->validate([
@@ -424,8 +424,8 @@ class RunnerDashboardController extends Controller
             'discount_code' => ['nullable', 'string', 'max:50'],
             'agree_terms' => ['accepted'],
         ], [
-            'nik.digits' => 'NIK harus 16 digit angka.',
-            'agree_terms.accepted' => 'Kamu harus menyetujui syarat & ketentuan.',
+            'nik.digits' => __('NIK harus 16 digit angka.'),
+            'agree_terms.accepted' => __('Kamu harus menyetujui syarat & ketentuan.'),
         ]);
 
         // Validasi kode voucher (bila diisi) sebelum membuat pendaftaran.
@@ -434,7 +434,7 @@ class RunnerDashboardController extends Controller
             $discount = \App\Models\GtrDiscount::findUsable($request->input('discount_code'));
             if (! $discount) {
                 return back()->withInput()->withErrors([
-                    'discount_code' => 'Kode voucher tidak valid, tidak aktif, atau kuotanya sudah habis.',
+                    'discount_code' => __('Kode voucher tidak valid, tidak aktif, atau kuotanya sudah habis.'),
                 ]);
             }
         }
@@ -483,6 +483,6 @@ class RunnerDashboardController extends Controller
             Log::warning('Gagal kirim email konfirmasi pendaftaran: ' . $e->getMessage());
         }
 
-        return redirect()->route('gtr.account.transaction')->with('success', 'Pendaftaran ' . $category->distance . ' berhasil! No. registrasi: ' . $registration->nomor_registrasi . '. Cek email kamu untuk konfirmasi, lalu lanjutkan pembayaran.');
+        return redirect()->route('gtr.account.transaction')->with('success', __('Pendaftaran :distance berhasil! No. registrasi: :no. Cek email kamu untuk konfirmasi, lalu lanjutkan pembayaran.', ['distance' => $category->distance, 'no' => $registration->nomor_registrasi]));
     }
 }

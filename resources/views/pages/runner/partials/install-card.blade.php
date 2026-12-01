@@ -13,42 +13,45 @@
 @push('styles')
 @verbatim
 <style>
-  .pwa{position:relative;display:flex;gap:13px;align-items:flex-start;padding:15px 16px;border-radius:18px;background:#fff;border:1px solid var(--line,#E6EAF3);
-    box-shadow:0 6px 18px rgba(15,24,48,.06);color:var(--text,#0F1830);margin:12px 0;text-align:left}
-  .pwa-ic{width:48px;height:48px;flex-shrink:0;border-radius:12px;border:1px solid #E6EAF3;background:#fff;object-fit:contain}
+  /* kartu (Profil) */
+  .pwa{position:relative;display:flex;gap:14px;align-items:flex-start;margin:12px 0;text-align:left}
+  .pwa-ic{width:52px;height:52px;flex-shrink:0;border-radius:14px;border:1px solid var(--line);background:#fff;object-fit:contain;transform:rotate(-4deg)}
   .pwa-b{flex:1;min-width:0}
-  .pwa-b b{display:block;font-weight:800;font-size:14px;line-height:1.3}
-  .pwa-b p{font-size:12.5px;color:#5B6378;line-height:1.5;margin-top:3px}
-  .pwa ol{margin:6px 0 0 18px;font-size:12.5px;color:#5B6378;line-height:1.6;text-align:left}
+  .pwa-b > b{display:block;font-family:var(--display);font-weight:900;font-stretch:112%;font-style:italic;text-transform:uppercase;font-size:17px;line-height:1.1}
+  .pwa-b p{font-size:13px;color:var(--soft);line-height:1.5;margin-top:4px}
+  .pwa ol{margin:6px 0 0 18px;font-size:13px;color:var(--soft);line-height:1.6;text-align:left}
+  .pwa ol b,.pwa-b p b{color:var(--text)}
   .pwa ol svg,.pwa-pop ol svg{width:15px;height:15px;vertical-align:-3px}
-  .pwa-go{display:inline-flex;align-items:center;justify-content:center;gap:7px;margin-top:10px;padding:10px 16px;border-radius:999px;border:none;cursor:pointer;
-    background:#E53935;color:#fff;font-family:'Poppins',sans-serif;font-weight:800;font-size:12px;letter-spacing:.03em;text-transform:uppercase;
-    box-shadow:0 8px 18px rgba(229,57,53,.3)}
-  .pwa-go svg{width:16px;height:16px}
+  .pwa .btn{margin-top:12px;min-height:44px;padding:10px 18px}
 
-  /* pop-up bawah */
-  .pwa-pop{position:fixed;inset:0;z-index:70;display:flex;align-items:flex-end;justify-content:center;font-family:'Poppins',sans-serif}
+  /* pop-up: kartu gelap melayang ringkas di atas tab bar (gelap di kedua tema) */
+  .pwa-pop{position:fixed;left:0;right:0;bottom:calc(92px + env(safe-area-inset-bottom));z-index:70;display:flex;justify-content:center;padding:0 12px;pointer-events:none}
   .pwa-pop[hidden]{display:none}
-  .pwa-pop-bg{position:absolute;inset:0;background:rgba(8,10,18,.55);backdrop-filter:blur(3px);animation:pwa-fade .2s ease}
-  .pwa-pop-card{position:relative;width:100%;max-width:480px;background:#fff;color:#0F1830;border-radius:26px 26px 0 0;text-align:center;
-    padding:10px 22px calc(20px + env(safe-area-inset-bottom));animation:pwa-up .28s ease;box-shadow:0 -12px 40px rgba(0,0,0,.2)}
-  .pwa-pop-grab{display:block;width:44px;height:5px;border-radius:5px;background:#E1E5EE;margin:0 auto 16px}
-  .pwa-pop-ic{display:block;width:78px;height:78px;margin:0 auto;border-radius:20px;border:1px solid #E6EAF3;background:#fff;object-fit:contain;box-shadow:0 10px 24px rgba(15,24,48,.12)}
-  .pwa-pop h3{font-weight:900;font-size:20px;margin-top:14px}
-  .pwa-pop .lead{font-size:13px;color:#5B6378;line-height:1.5;margin:6px auto 0;max-width:34ch}
-  .pwa-pop ul{list-style:none;display:flex;flex-direction:column;gap:7px;margin:16px 0 4px;padding:0;text-align:left}
-  .pwa-pop ul li{display:flex;gap:10px;align-items:center;font-size:13px;font-weight:600;padding:10px 12px;border-radius:13px;background:#F4F6FB}
-  .pwa-pop ul li span{flex-shrink:0;width:26px;height:26px;border-radius:8px;display:grid;place-items:center;background:#fff;font-size:14px}
-  .pwa-pop ol{text-align:left;line-height:1.8;margin:12px 0 0;padding:12px 14px 12px 32px;border-radius:13px;background:#F4F6FB;font-size:13px;color:#0F1830}
-  .pwa-pop .pwa-go{width:100%;margin-top:16px;padding:15px;border-radius:14px;font-size:13.5px}
-  .pwa-later{width:100%;margin-top:8px;padding:12px;border:none;background:none;cursor:pointer;font-family:'Poppins',sans-serif;font-weight:700;font-size:13px;color:#8A92A6}
-  @keyframes pwa-up{from{transform:translateY(60px);opacity:.3}}
-  @keyframes pwa-fade{from{opacity:0}}
-  @media (prefers-reduced-motion:reduce){.pwa-pop-bg,.pwa-pop-card{animation:none}}
+  .pwa-pop-card{pointer-events:auto;position:relative;width:100%;max-width:456px;display:flex;align-items:center;gap:12px;padding:12px 12px 12px 14px;border-radius:22px;
+    background:color-mix(in srgb,var(--bar) 92%,transparent);backdrop-filter:blur(18px) saturate(160%);-webkit-backdrop-filter:blur(18px) saturate(160%);color:#fff;
+    border:1px solid rgba(255,255,255,.1);box-shadow:var(--shadow-lg);animation:pwa-up .35s cubic-bezier(.2,.9,.3,1.2)}
+  .pwa-pop-ic{width:46px;height:46px;flex-shrink:0;border-radius:13px;background:#fff;object-fit:contain}
+  .pwa-pop-t{flex:1;min-width:0}
+  .pwa-pop-t b{display:block;font-weight:700;font-size:14.5px;line-height:1.3}
+  .pwa-pop-t p{font-size:12.5px;color:rgba(255,255,255,.75);line-height:1.4;margin-top:2px}
+  .pwa-pop-t p svg{width:14px;height:14px;vertical-align:-2px}
+  .pwa-pop-t p b{display:inline;font-size:inherit}
+  .pwa-go{display:inline-flex;align-items:center;justify-content:center;min-height:44px;padding:0 18px;border-radius:999px;border:none;cursor:pointer;flex-shrink:0;
+    background:var(--red);color:#fff;font-family:var(--font);font-weight:700;font-size:13px}
+  .pwa-pop .pwa-x{position:absolute;top:-8px;right:-6px;width:28px;height:28px;border-radius:50%;border:2px solid #fff;background:var(--bar-2);color:#fff;
+    display:grid;place-items:center;cursor:pointer;padding:0}
+  .pwa-pop .pwa-x::before{content:'';position:absolute;inset:-8px}
+  .pwa-pop .pwa-x svg{width:12px;height:12px}
+  .pwa-pop [data-m]{flex-shrink:0}
+  @keyframes pwa-up{from{transform:translateY(24px) scale(.96);opacity:0}}
+  @media (prefers-reduced-motion:reduce){.pwa-pop-card{animation:none}}
+  /* halaman Masuk tidak punya tab bar */
+  .pwa-pop.no-tabs{bottom:calc(16px + env(safe-area-inset-bottom))}
 
   /* visibilitas per mode (class di <html> dari pwa-head) */
   [data-m]{display:none}
   html.pwa-can [data-m="prompt"]{display:block}
+  html.pwa-ios:not(.pwa-can) .pwa-pop-t [data-m="ios"]{display:inline}
   html.pwa-ios:not(.pwa-can) [data-m="ios"]{display:block}
   html:not(.pwa-can):not(.pwa-ios) [data-m="manual"]{display:block}
   html.pwa-installed .pwa,html.pwa-installed .pwa-pop{display:none}
@@ -64,7 +67,7 @@
       cl.add('pwa-dismissed');
       try { localStorage.setItem('runger-install-snooze', String(Date.now() + 3 * 864e5)); } catch (err) {}
     };
-    var close = function () { if (pop) pop.hidden = true; document.body.style.overflow = ''; };
+    var close = function () { if (pop) pop.hidden = true; };
 
     // Pop-up otomatis: hanya bila bisa dipasang (dialog siap / iOS), belum terpasang, dan tidak sedang ditunda.
     if (pop) {
@@ -78,7 +81,7 @@
         if (shown || !eligible() || document.querySelector('#qr-sheet:not([hidden])')) return;
         shown = true;
         pop.hidden = false;
-        document.body.style.overflow = 'hidden';
+        if (!document.querySelector('.app-tabs')) pop.classList.add('no-tabs');
       };
       setTimeout(open, 1500);
       // Chrome mengirim beforeinstallprompt beberapa saat setelah halaman dimuat.
@@ -111,49 +114,36 @@
 
 @if($variant === 'popup')
   <div class="pwa-pop" id="pwa-pop" hidden>
-    <div class="pwa-pop-bg" data-pwa-later></div>
-    <div class="pwa-pop-card" role="dialog" aria-modal="true" aria-labelledby="pwa-pop-t">
-      <span class="pwa-pop-grab"></span>
-      <img class="pwa-pop-ic" src="/pwa/runger-app-192.png" alt="" width="78" height="78">
-      <h3 id="pwa-pop-t">Pasang Runger App</h3>
-      <p class="lead">Simpan aplikasi peserta Gerung Trail Run di layar utama HP kamu.</p>
-      <ul>
-        <li><span>🎟️</span>E-ticket QR tetap bisa dibuka tanpa sinyal</li>
-        <li><span>⚡</span>Buka langsung dari layar utama, layar penuh</li>
-        <li><span>🗺️</span>Rute, race plan &amp; jadwal selalu di tangan</li>
-      </ul>
-      <div data-m="prompt">
-        <button type="button" class="pwa-go" data-pwa-install><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>Pasang sekarang</button>
+    <div class="pwa-pop-card" role="dialog" aria-labelledby="pwa-pop-t">
+      <img class="pwa-pop-ic" src="/pwa/runger-app-192.png" alt="" width="46" height="46">
+      <div class="pwa-pop-t">
+        <b id="pwa-pop-t">{{ __('Pasang Runger App') }}</b>
+        <p data-m="prompt">{{ __('E-ticket tetap bisa dibuka tanpa sinyal.') }}</p>
+        <p data-m="ios">{{ __('Ketuk') }} <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 12v8a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-8"/><polyline points="16 6 12 2 8 6"/><line x1="12" y1="2" x2="12" y2="15"/></svg> {{ __('lalu') }} <b>{{ __('Tambah ke Layar Utama') }}</b></p>
       </div>
-      <div data-m="ios">
-        <ol>
-          <li>Ketuk <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 12v8a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-8"/><polyline points="16 6 12 2 8 6"/><line x1="12" y1="2" x2="12" y2="15"/></svg> <b>Bagikan</b> di bilah Safari</li>
-          <li>Pilih <b>Tambah ke Layar Utama</b></li>
-          <li>Ketuk <b>Tambah</b></li>
-        </ol>
-      </div>
-      <button type="button" class="pwa-later" data-pwa-later>Nanti saja</button>
+      <div data-m="prompt"><button type="button" class="pwa-go" data-pwa-install>{{ __('Pasang') }}</button></div>
+      <button type="button" class="pwa-x" data-pwa-later aria-label="{{ __('Nanti saja') }}"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round"><path d="M18 6 6 18M6 6l12 12"/></svg></button>
     </div>
   </div>
 @else
-  <section class="pwa" aria-label="Pasang Runger App">
+  <section class="pwa card" aria-label="{{ __('Pasang Runger App') }}">
     <img class="pwa-ic" src="/pwa/runger-app-192.png" alt="" width="48" height="48">
     <div class="pwa-b">
-      <b>Pasang Runger App di HP</b>
+      <b>{{ __('Pasang Runger App di HP') }}</b>
       <div data-m="prompt">
-        <p>Buka langsung dari layar utama, layar penuh, dan e-ticket tetap bisa dibuka tanpa sinyal.</p>
-        <button type="button" class="pwa-go" data-pwa-install><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>Pasang aplikasi</button>
+        <p>{{ __('Buka langsung dari layar utama, layar penuh, dan e-ticket tetap bisa dibuka tanpa sinyal.') }}</p>
+        <button type="button" class="btn" data-pwa-install><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>{{ __('Pasang aplikasi') }}</button>
       </div>
       <div data-m="ios">
-        <p>Di iPhone/iPad, pasang lewat Safari:</p>
+        <p>{{ __('Di iPhone/iPad, pasang lewat Safari:') }}</p>
         <ol>
-          <li>Ketuk <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 12v8a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-8"/><polyline points="16 6 12 2 8 6"/><line x1="12" y1="2" x2="12" y2="15"/></svg> <b>Bagikan</b></li>
-          <li>Pilih <b>Tambah ke Layar Utama</b></li>
-          <li>Ketuk <b>Tambah</b></li>
+          <li>{{ __('Ketuk') }} <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 12v8a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-8"/><polyline points="16 6 12 2 8 6"/><line x1="12" y1="2" x2="12" y2="15"/></svg> <b>{{ __('Bagikan') }}</b></li>
+          <li>{{ __('Pilih') }} <b>{{ __('Tambah ke Layar Utama') }}</b></li>
+          <li>{{ __('Ketuk') }} <b>{{ __('Tambah') }}</b></li>
         </ol>
       </div>
       <div data-m="manual">
-        <p>Pasang lewat menu browser (⋮), lalu pilih <b>Pasang aplikasi</b> / <b>Tambahkan ke layar utama</b>.</p>
+        <p>{{ __('Pasang lewat menu browser (⋮), lalu pilih') }} <b>{{ __('Pasang aplikasi') }}</b> / <b>{{ __('Tambahkan ke layar utama') }}</b>.</p>
       </div>
     </div>
   </section>

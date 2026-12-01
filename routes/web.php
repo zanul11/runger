@@ -152,7 +152,7 @@ Route::get('/gerung-trail-run/lacak/{bib}', [PageController::class, 'gtrTrack'])
 Route::get('/gerung-trail-run/lacak/{bib}/data', [PageController::class, 'gtrTrackData'])->middleware('throttle:60,1')->name('gtr.track.data');
 
 // Runger participant portal app (runner account system)
-Route::middleware('guest:runner')->group(function () {
+Route::middleware(['guest:runner', 'runner.locale'])->group(function () {
     Route::get('/runger-app/masuk', [RunnerAuthController::class, 'showLogin'])->name('gtr.login');
     Route::post('/runger-app/masuk', [RunnerAuthController::class, 'login'])->name('gtr.login.store');
     Route::get('/runger-app/daftar', [RunnerAuthController::class, 'showRegister'])->name('gtr.register');
@@ -162,7 +162,7 @@ Route::middleware('guest:runner')->group(function () {
     Route::get('/runger-app/reset-password/{token}', [RunnerPasswordController::class, 'showReset'])->name('gtr.password.reset');
     Route::post('/runger-app/reset-password', [RunnerPasswordController::class, 'reset'])->middleware('throttle:5,1')->name('gtr.password.update');
 });
-Route::middleware('auth:runner')->group(function () {
+Route::middleware(['auth:runner', 'runner.locale'])->group(function () {
     Route::get('/runger-app', [RunnerDashboardController::class, 'index'])->name('gtr.dashboard');
     Route::get('/runger-app/race', [RunnerDashboardController::class, 'race'])->name('gtr.account.race');
     Route::get('/runger-app/race/{registration}', [RunnerDashboardController::class, 'raceDetail'])->name('gtr.account.race.detail');

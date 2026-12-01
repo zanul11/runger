@@ -26,16 +26,16 @@ class RunnerAuthController extends Controller
             'gender' => ['required', 'in:male,female'],
             'password' => ['required', 'confirmed', Password::min(8)->letters()->mixedCase()->numbers()],
         ], [], [
-            'first_name' => 'nama depan',
-            'birthdate' => 'tanggal lahir',
-            'gender' => 'jenis kelamin',
+            'first_name' => __('nama depan'),
+            'birthdate' => __('tanggal lahir'),
+            'gender' => __('jenis kelamin'),
         ]);
 
         $runner = Runner::create($validated);
 
         Auth::guard('runner')->login($runner);
 
-        return redirect()->route('gtr.dashboard')->with('success', 'Akun berhasil dibuat. Selamat datang!');
+        return redirect()->route('gtr.dashboard')->with('success', __('Akun berhasil dibuat. Selamat datang!'));
     }
 
     public function showLogin()
@@ -56,7 +56,7 @@ class RunnerAuthController extends Controller
             return redirect()->intended(route('gtr.dashboard'));
         }
 
-        return back()->withErrors(['email' => 'Email atau password salah.'])->onlyInput('email');
+        return back()->withErrors(['email' => __('Email atau password salah.')])->onlyInput('email');
     }
 
     public function logout(Request $request)
