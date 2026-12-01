@@ -8,6 +8,7 @@ import AdminPosts from './AdminPosts.vue';
 import AdminSweep from './AdminSweep.vue';
 import AdminTrack from './AdminTrack.vue';
 import AdminFinish from './AdminFinish.vue';
+import AdminFinishControl from './AdminFinishControl.vue';
 import AdminIssues from './AdminIssues.vue';
 import AdminReset from './AdminReset.vue';
 import AdminPointScans from './AdminPointScans.vue';
@@ -20,7 +21,7 @@ import RacepackHistory from '../RacepackHistory.vue';
  * Finish board, Scan bermasalah, Reset data uji.
  */
 const emit = defineEmits(['notify']);
-const view = ref('home');   // home | checklist | prep | racepack | posts | point | sweep | track | finish | issues | reset
+const view = ref('home');   // home | checklist | prep | racepack | posts | point | sweep | track | finish | finishctl | issues | reset
 const pointId = ref(null);
 const returnTo = ref('home'); // layar asal saat membuka lacak dari scan per pos
 const trackBib = ref(null);
@@ -131,6 +132,7 @@ function back() {
     <AdminSweep v-else-if="view === 'sweep'" @back="back" @track="open('track', $event)" />
     <AdminTrack v-else-if="view === 'track'" :bib="trackBib" @back="returnTo === 'point' ? (view = 'point', returnTo = 'home') : back()" @notify="emit('notify', $event)" />
     <AdminFinish v-else-if="view === 'finish'" @back="back" @track="open('track', $event)" />
+    <AdminFinishControl v-else-if="view === 'finishctl'" @back="back" @track="open('track', $event)" @notify="emit('notify', $event)" />
     <AdminIssues v-else-if="view === 'issues'" @back="back" @track="open('track', $event)" @notify="emit('notify', $event)" />
     <AdminReset v-else-if="view === 'reset'" @back="back" @notify="emit('notify', $event)" />
     <AdminChecklist v-else-if="view === 'checklist'" @back="back" @open="open($event)" />
@@ -209,6 +211,7 @@ function back() {
             <button class="tile" @click="open('racepack')"><span class="tile-ic"><Icon name="package" :size="20" /></span><span>Riwayat race pack<small>Waktu · petugas · wakil</small></span></button>
             <button class="tile" @click="open('track')"><span class="tile-ic"><Icon name="search" :size="20" /></span><span>Lacak peserta<small>BIB / nama → posisi</small></span></button>
             <button class="tile" @click="open('finish')"><span class="tile-ic"><Icon name="trophy" :size="20" /></span><span>Finish board<small>Podium & finisher terbaru</small></span></button>
+            <button class="tile" @click="open('finishctl')"><span class="tile-ic"><Icon name="flag" :size="20" /></span><span>Kontrol finish<small>Kategori · gender · hapus scan</small></span></button>
             <button class="tile" @click="open('issues')">
                 <span class="tile-ic" :class="{ hot: race?.issues }"><Icon name="alert" :size="20" /></span>
                 <b v-if="race?.issues" class="tile-badge num">{{ race.issues }}</b>

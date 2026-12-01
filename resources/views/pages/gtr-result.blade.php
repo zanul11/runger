@@ -1,6 +1,6 @@
 @extends('layouts.gtr')
 
-@section('title', 'Result: ' . $reg->full_name . ' (BIB ' . $reg->bib_number . ') — Gerung Trail Run 2026')
+@section('title', 'Result: ' . $reg->resultName() . ' (BIB ' . $reg->bib_number . ') — Gerung Trail Run 2026')
 @section('bodyClass', 'gtr-sub')
 
 @php
@@ -31,11 +31,36 @@
       return $row;
   })->values();
 
+  // Plan vs Actual: target race plan yang disimpan peserta vs waktu tempuh per pos (LiveTracker).
+  $pva = collect();
+  if ($track['target_is_own'] ?? false) {
+      $prevDelta = 0;
+      // buang scan yang lebih lambat dari pos sesudahnya (mis. lewat ke-2 WS tercatat sebagai lewat ke-1)
+      $minAfter = PHP_INT_MAX;
+      $pva = collect($track['passes'])->filter(fn ($p) => $p['passed'] && $p['delta'] !== null)->sortByDesc('km')
+          ->filter(function ($p) use (&$minAfter) {
+              $ok = $p['elapsed'] <= $minAfter;
+              $minAfter = min($minAfter, $p['elapsed']);
+              return $ok;
+          })->sortBy('km')->values()
+          ->map(function ($p) use (&$prevDelta) {
+              $row = $p + ['gain' => $p['delta'] - $prevDelta]; // + = waktu hilang di segmen ini
+              $prevDelta = $p['delta'];
+              return $row;
+          });
+  }
+  $pvaWorst = $pva->sortByDesc('gain')->first();
+  $pvaBest = $pva->sortBy('gain')->first();
+  $pvaMax = max(60, (int) $pva->max(fn ($p) => abs($p['delta'])));
+  $signed = fn ($s) => ($s <= 0 ? '−' : '+') . (abs($s) >= 3600 ? $hms(abs($s)) : $mmss(abs($s)));
+
+  $ana = $finisher ? \App\Support\RaceAnalysis::for($reg) : null;
+
   // Data kartu finisher (e-certificate & story) — digambar di <canvas> oleh public/js/gtr-cards.js.
   $catNo = preg_replace('/\D+/', '', (string) $cat->name);
   $card = [
       'theme' => $catNo === '7' ? 'green' : 'red', // 7K hijau, kategori lain merah (sesuai desain)
-      'name' => $reg->full_name,
+      'name' => $reg->resultName(),
       'bib' => (string) $reg->bib_number,
       'gender' => match ($reg->genderCode()) { 'M' => 'MALE', 'F' => 'FEMALE', default => '' },
       'cat' => $cat->name,
@@ -44,6 +69,8 @@
       'distance' => $catNo !== '' ? $catNo . ' KM' : $cat->distance,
       'gain' => preg_replace('/\D+/', '', (string) $cat->elevation_gain),
       'time' => $result->gun_time_formatted,
+      'provisional' => false, // true = label "UNOFFICIAL RESULT" di story card (hasil belum final)
+
       // Peringkat di kartu = peringkat gender dalam kategori (kolom di sebelahnya "15K / MALE").
       'rank' => (string) ($genderRank ?? $result->rank_category),
       'certNo' => 'GTR26/' . $cat->name . '/' . $reg->bib_number,
@@ -85,13 +112,38 @@
   .res-stats small{display:block;font-family:'Archivo',sans-serif;font-weight:700;font-size:9.5px;letter-spacing:.14em;text-transform:uppercase;color:var(--text-mute)}
   .res-stats b{display:block;font-family:'Archivo',sans-serif;font-weight:900;font-size:20px;margin-top:4px}
   .res-stats b span{font-size:12px;color:var(--text-mute);font-weight:700}
-  .res-h{font-family:'Archivo',sans-serif;font-weight:900;font-size:17px;text-transform:uppercase;margin:28px 0 12px}
+  .res-h{scroll-margin-top:90px;font-family:'Archivo',sans-serif;font-weight:900;font-size:17px;text-transform:uppercase;margin:28px 0 12px}
   .sp-t{border:1px solid var(--line);border-radius:16px;overflow:hidden}
   .sp-r{display:grid;grid-template-columns:1.3fr .7fr .9fr .9fr;gap:10px;align-items:center;padding:12px 16px;border-top:1px solid var(--line);font-size:13.5px}
   .sp-r:first-child{border-top:none;background:var(--bg-soft);font-family:'Archivo',sans-serif;font-weight:800;font-size:10px;letter-spacing:.12em;text-transform:uppercase;color:var(--text-mute)}
   .sp-r b{font-family:'Archivo',sans-serif;font-weight:800}
   .sp-r .r{text-align:right}
   .sp-r small{display:block;color:var(--text-mute);font-size:11.5px}
+  .pva{border:1px solid var(--line);border-radius:16px;overflow:hidden}
+  .pva-r{display:grid;grid-template-columns:1.25fr .8fr .8fr .95fr;gap:8px;align-items:center;padding:11px 14px;border-top:1px solid var(--line);font-size:13px}
+  .pva-r:first-child{border-top:none;background:var(--bg-soft);font-family:'Archivo',sans-serif;font-weight:800;font-size:10px;letter-spacing:.12em;text-transform:uppercase;color:var(--text-mute)}
+  .pva-r b{font-family:'Archivo',sans-serif;font-weight:800}
+  .pva-r small{display:block;color:var(--text-mute);font-size:11px}
+  .pva-r .r{text-align:right;font-variant-numeric:tabular-nums}
+  .pva-d{font-family:'Archivo',sans-serif;font-weight:900}
+  .pva-d.ahead{color:#4ADE80}
+  .pva-d.behind{color:#F87171}
+  .pva-bar{display:block;position:relative;height:5px;margin-top:5px;border-radius:3px;background:rgba(255,255,255,.08)}
+  .pva-bar i{position:absolute;top:0;bottom:0;border-radius:3px}
+  .pva-sum{margin:0 0 12px;font-size:13.5px;line-height:1.55;color:var(--text-soft)}
+  .pva-sum b{color:var(--text)}
+  .ana-k{display:grid;grid-template-columns:repeat(2,1fr);gap:8px;margin-bottom:12px}
+  .ana-k div{padding:12px 14px;border-radius:14px;background:var(--bg-soft);border:1px solid var(--line)}
+  .ana-k small{display:block;font-family:'Archivo',sans-serif;font-weight:700;font-size:9.5px;letter-spacing:.14em;text-transform:uppercase;color:var(--text-mute)}
+  .ana-k b{display:block;font-family:'Archivo',sans-serif;font-weight:900;font-size:20px;margin-top:4px}
+  .ana-k b span{font-size:12px;color:var(--text-mute);font-weight:700}
+  .mv{font-family:'Archivo',sans-serif;font-weight:800;font-size:11px;margin-left:4px}
+  .mv.up{color:#4ADE80}
+  .mv.dn{color:#F87171}
+  .h2h-f{display:flex;gap:8px;padding:14px;border-radius:16px;background:var(--bg-soft);border:1px solid var(--line)}
+  .h2h-f input{flex:1;min-width:0;padding:12px 14px;border-radius:12px;border:1px solid var(--line);background:rgba(255,255,255,.06);color:inherit;font:inherit;font-size:15px}
+  .h2h-f button{flex-shrink:0}
+  .h2h-err{margin-top:8px;font-size:13px;color:#F87171}
   .dl{display:grid;grid-template-columns:1fr;gap:14px}
   .dl-card{padding:14px;border-radius:18px;background:var(--bg-soft);border:1px solid var(--line);display:flex;flex-direction:column}
   .dl-card small{display:block;font-family:'Archivo',sans-serif;font-weight:700;font-size:9.5px;letter-spacing:.14em;text-transform:uppercase;color:var(--text-mute);margin-bottom:10px}
@@ -99,6 +151,11 @@
   .dl-card .tall{max-width:300px;margin:0 auto}
   .dl-card button{width:100%;margin-top:auto;justify-content:center}
   .dl-card canvas + button{margin-top:12px}
+  .ph-g{display:grid;grid-template-columns:repeat(2,1fr);gap:8px}
+  .ph-g a{display:block;aspect-ratio:3/4;border-radius:14px;overflow:hidden;background:var(--bg-soft);border:1px solid var(--line)}
+  .ph-g img{width:100%;height:100%;object-fit:cover;display:block}
+  .ph-note{margin-top:10px;font-size:12px;color:var(--text-mute)}
+  @media (min-width:620px){ .ph-g{grid-template-columns:repeat(4,1fr)} }
   @media (min-width:820px){
     .res-stats{grid-template-columns:repeat(4,1fr)}
     .dl{grid-template-columns:1.6fr 1fr;align-items:start}
@@ -115,8 +172,8 @@
       <div class="res-top">
         <div class="res-bib"><small>BIB</small><b>{{ $reg->bib_number }}</b></div>
         <div>
-          <div class="res-name">{{ $reg->full_name }}</div>
-          <div class="res-meta">{{ $cat->distance }} · {{ $cat->name }}{{ $reg->club ? ' · ' . $reg->club : '' }}</div>
+          <div class="res-name">{{ $reg->resultName() }}</div>
+          <div class="res-meta">{{ $cat->distance }} · {{ $cat->name }}{{ $reg->resultClub() ? ' · ' . $reg->resultClub() : '' }}</div>
         </div>
       </div>
 
@@ -149,18 +206,82 @@
       </div>
     @endif
 
+    @if($pva->count())
+      <div class="res-h" id="plan">Plan vs Actual</div>
+      <p class="pva-sum">
+        Your race plan target was <b>{{ intdiv($target, 60) }}:{{ str_pad((string) ($target % 60), 2, '0', STR_PAD_LEFT) }}</b>.
+        @if($pva->count() > 1 && $pvaWorst['gain'] > 0)Most time lost on the way to <b>{{ $pvaWorst['name'] }}</b> ({{ $signed($pvaWorst['gain']) }}).@endif
+        @if($pva->count() > 1 && $pvaBest['gain'] < 0)Best segment: to <b>{{ $pvaBest['name'] }}</b> ({{ $signed($pvaBest['gain']) }}).@endif
+      </p>
+      <div class="pva">
+        <div class="pva-r"><span>Checkpoint</span><span class="r">Plan</span><span class="r">Actual</span><span class="r">Vs Plan</span></div>
+        @foreach($pva as $p)
+          @php $w = min(50, abs($p['delta']) / $pvaMax * 50); @endphp
+          <div class="pva-r">
+            <span><b>{{ $p['code'] }}</b><small>{{ $p['name'] }} · KM {{ rtrim(rtrim(number_format($p['km'], 1), '0'), '.') }}</small></span>
+            <span class="r">{{ $hms($p['plan_elapsed']) }}</span>
+            <span class="r"><b>{{ $hms($p['elapsed']) }}</b></span>
+            <span class="r"><span class="pva-d {{ $p['delta'] <= 0 ? 'ahead' : 'behind' }}">{{ $signed($p['delta']) }}</span>
+              <span class="pva-bar"><i style="{{ $p['delta'] <= 0 ? 'right:50%' : 'left:50%' }};width:{{ $w }}%;background:{{ $p['delta'] <= 0 ? '#4ADE80' : '#F87171' }}"></i></span></span>
+          </div>
+        @endforeach
+      </div>
+      <p class="ph-note">Green = ahead of plan, red = behind plan. Update your target next year in the Runger App race plan.</p>
+    @endif
+
+    @if($ana)
+      <div class="res-h" id="analysis">Race Analysis</div>
+      <div class="ana-k">
+        <div><small>Faster than</small><b>{{ $ana['beat_pct'] ?? '—' }}% <span>of {{ $cat->distance }} finishers</span></b></div>
+        <div><small>Places gained / lost</small><b><span class="mv up" style="font-size:20px;margin:0">▲{{ $ana['gained'] }}</span> <span class="mv dn" style="font-size:20px">▼{{ $ana['lost'] }}</span></b></div>
+      </div>
+      <div class="pva">
+        <div class="pva-r"><span>Checkpoint</span><span class="r">Position</span><span class="r">Segment</span><span class="r">Vs Median</span></div>
+        @foreach($ana['rows'] as $a)
+          @php $vm = $a['median'] ? ($a['seg'] - $a['median']) / $a['median'] * 100 : null; @endphp
+          <div class="pva-r">
+            <span><b>{{ $a['code'] }}</b><small>{{ $a['name'] }} · KM {{ rtrim(rtrim(number_format($a['km'], 1), '0'), '.') }}</small></span>
+            <span class="r"><b>{{ $a['pos'] }}</b>@if($a['move'])<span class="mv {{ $a['move'] > 0 ? 'up' : 'dn' }}">{{ $a['move'] > 0 ? '▲' : '▼' }}{{ abs($a['move']) }}</span>@endif<small>of {{ $a['of'] }}</small></span>
+            <span class="r">{{ $hms($a['seg']) }}</span>
+            <span class="r">@if($vm !== null)<span class="pva-d {{ $vm <= 0 ? 'ahead' : 'behind' }}">{{ $vm <= 0 ? '−' : '+' }}{{ abs(round($vm)) }}%</span><small>{{ $hms((int) round($a['median'])) }}</small>@else — @endif</span>
+          </div>
+        @endforeach
+      </div>
+      <p class="ph-note">Position = order of arrival at each checkpoint among {{ $cat->distance }} runners scanned there. Vs median compares your time on each segment with the median {{ $cat->distance }} finisher (green = faster).</p>
+    @endif
+
+    <div class="res-h" id="h2h">Head-to-Head</div>
+    <form class="h2h-f" data-h2h>
+      <input type="text" inputmode="numeric" pattern="[0-9]*" maxlength="6" placeholder="Friend's BIB, e.g. 5043" aria-label="Friend's BIB number" required>
+      <button type="submit" class="btn-primary">Compare <span class="arr">→</span></button>
+    </form>
+    @if(session('compare_error'))<div class="h2h-err">{{ session('compare_error') }}</div>@endif
+    <p class="ph-note">Compare your race with a friend checkpoint by checkpoint, then share the link.</p>
+
+    @php $photos = $reg->photos()->get(); @endphp
+    @if($photos->count())
+      <div class="res-h" id="photos">Your Photos <span style="color:var(--text-mute);font-size:13px">· {{ $photos->count() }}</span></div>
+      <div class="ph-g">
+        @foreach($photos as $ph)
+          <a href="{{ $ph->url }}" target="_blank" rel="noopener"><img src="{{ $ph->thumb_url }}" alt="Photo of {{ $reg->resultName() }}" loading="lazy" referrerpolicy="no-referrer"></a>
+        @endforeach
+      </div>
+      <a class="btn-ghost" href="{{ route('gtr.photos.zip', $reg->bib_number) }}" style="margin-top:12px;width:100%;justify-content:center" onclick="this.textContent='Preparing zip… this can take up to a minute'">↓ Download all photos (zip)</a>
+      <p class="ph-note">Tap a photo to view it full size. Photos are matched automatically by BIB number, so some may be missing — <a href="{{ route('gtr.photos', ['bib' => $reg->bib_number]) }}" style="text-decoration:underline">open in the photo gallery</a> or browse all photos.</p>
+    @endif
+
     @if($finisher)
-      <div class="res-h">E-Certificate &amp; Story Card</div>
+      <div class="res-h" id="cards">E-Certificate &amp; Story Card</div>
       <div class="dl">
         <div class="dl-card">
           <small>E-Certificate · A4 landscape</small>
-          <canvas data-card="cert" width="1123" height="794" role="img" aria-label="Finisher e-certificate for {{ $reg->full_name }}"></canvas>
+          <canvas data-card="cert" width="1123" height="794" role="img" aria-label="Finisher e-certificate for {{ $reg->resultName() }}"></canvas>
           <button type="button" class="btn-primary" data-dl="cert" data-name="certificate-gtr2026-{{ $reg->bib_number }}.png">Download E-Certificate <span class="arr">↓</span></button>
         </div>
 
         <div class="dl-card">
           <small>Instagram Story · 9:16</small>
-          <canvas class="tall" data-card="story" width="1080" height="1920" role="img" aria-label="Finisher story card for {{ $reg->full_name }}"></canvas>
+          <canvas class="tall" data-card="story" width="1080" height="1920" role="img" aria-label="Finisher story card for {{ $reg->resultName() }}"></canvas>
           <button type="button" class="btn-primary" data-dl="story" data-name="story-gtr2026-{{ $reg->bib_number }}.png">Download Story Card <span class="arr">↓</span></button>
         </div>
       </div>
@@ -178,3 +299,13 @@
 <script src="{{ asset('js/gtr-cards.js') }}?v={{ filemtime(public_path('js/gtr-cards.js')) }}"></script>
 @endpush
 @endif
+
+@push('scripts')
+<script>
+  document.querySelector('[data-h2h]')?.addEventListener('submit', function (e) {
+    e.preventDefault();
+    var other = this.querySelector('input').value.replace(/\D+/g, '');
+    if (other) location.href = @json(route('gtr.result.compare', [$reg->bib_number, '__B__'])).replace('__B__', other);
+  });
+</script>
+@endpush

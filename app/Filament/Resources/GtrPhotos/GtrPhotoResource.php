@@ -45,9 +45,9 @@ class GtrPhotoResource extends Resource
         return $table
             ->defaultSort('created_at', 'desc')
             ->columns([
-                ImageColumn::make('path')
+                ImageColumn::make('thumb_url')
                     ->label('Foto')
-                    ->disk('public')
+                    ->getStateUsing(fn (GtrPhoto $r) => $r->thumb_url)
                     ->imageHeight(90)
                     ->url(fn (GtrPhoto $r) => $r->url, shouldOpenInNewTab: true),
                 TextInputColumn::make('bib_text')
@@ -59,6 +59,9 @@ class GtrPhotoResource extends Resource
 
                         return $record->bib_text;
                     }),
+                TextColumn::make('ocr_bibs')->label('Terbaca OCR')->placeholder('-')
+                    ->formatStateUsing(fn ($state) => is_array($state) ? implode(', ', $state) : $state)->toggleable(),
+                TextColumn::make('name')->label('File')->placeholder('-')->searchable()->toggleable(),
                 TextColumn::make('spot')->label('Lokasi')->placeholder('-')->searchable(),
                 TextColumn::make('photographer')->label('Fotografer')->placeholder('-')->toggleable(),
                 ToggleColumn::make('is_published')->label('Tampil'),
@@ -78,12 +81,12 @@ class GtrPhotoResource extends Resource
             ])
             ->recordActions([
                 DeleteAction::make()
-                    ->after(fn (GtrPhoto $record) => Storage::disk('public')->delete($record->path)),
+                    ->after(fn (GtrPhoto $record) => $record->path && Storage::disk('public')->delete($record->path)),
             ])
             ->toolbarActions([
                 BulkActionGroup::make([
                     DeleteBulkAction::make()
-                        ->after(fn ($records) => $records->each(fn ($r) => Storage::disk('public')->delete($r->path))),
+                        ->after(fn ($records) => $records->each(fn ($r) => $r->path && Storage::disk('public')->delete($r->path))),
                 ]),
             ]);
     }

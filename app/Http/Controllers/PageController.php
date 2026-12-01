@@ -175,8 +175,8 @@ class PageController extends Controller
                     ->sortBy(fn ($r) => [$r->status === 'finisher' ? 0 : ($r->status === 'dq' ? 1 : 2), $r->rank_overall ?? PHP_INT_MAX, $r->registration->full_name])
                     ->map(fn ($r) => [
                         'bib' => $r->registration->bib_number,
-                        'name' => $r->registration->full_name,
-                        'club' => $r->registration->club,
+                        'name' => $r->registration->resultName(),
+                        'club' => $r->registration->resultClub(),
                         'gender' => $r->registration->genderCode(),
                         'status' => $r->status,
                         'rank' => $r->rank_overall,
@@ -193,6 +193,73 @@ class PageController extends Controller
     }
 
     /** Hasil personal: waktu, ranking, split per pos, perbandingan race plan, e-sertifikat & kartu story. */
+    /** Official Photos: galeri foto race (dari Google Drive) + cari berdasarkan BIB. */
+    public function gtrPhotos(\Illuminate\Http\Request $request)
+    {
+        $bib = preg_replace('/\D+/', '', (string) $request->query('bib'));
+        $photos = \App\Models\GtrPhoto::query()->where('is_published', true)
+            ->when($bib !== '', fn ($q) => $q->whereJsonContains('bibs', $bib))
+            ->orderBy('name')->orderBy('id')
+            ->paginate(48)->withQueryString()->fragment('pg-info');
+        $runner = $bib !== ''
+            ? \App\Models\GtrRegistration::where('payment_status', 'paid')->where('bib_number', $bib)->first()
+            : null;
+
+        return view('pages.gtr-photos', [
+            'active' => 'photos',
+            'photos' => $photos,
+            'bib' => $bib,
+            'runner' => $runner,
+            'total' => \App\Models\GtrPhoto::where('is_published', true)->count(),
+            // BIB peserta yang sedang login di Runger App → isi otomatis "This is me"
+            'myBib' => \Illuminate\Support\Facades\Auth::guard('runner')->user()?->registrations()
+                ->where('payment_status', 'paid')->whereNotNull('bib_number')->value('bib_number'),
+        ]);
+    }
+
+    /**
+     * Cari foto race dari selfie: embedding wajah dicocokkan ke indeks (scripts/gtr_faces.py).
+     * Selfie hanya disimpan sementara selama pencarian lalu dihapus.
+     */
+    public function gtrPhotoFace(\Illuminate\Http\Request $request)
+    {
+        $request->validate(['selfie' => ['required', 'image', 'max:8192']]);
+
+        $index = storage_path('app/gtr-faces/index.npz');
+        if (! is_file($index)) {
+            return response()->json(['message' => 'Face search is being prepared. Please try again later.'], 503);
+        }
+
+        $tmp = $request->file('selfie')->store('gtr-faces/tmp', 'local');
+        $path = \Illuminate\Support\Facades\Storage::disk('local')->path($tmp);
+        try {
+            $run = \Illuminate\Support\Facades\Process::timeout(45)->env(['OMP_NUM_THREADS' => '1'])
+                ->run(['/usr/bin/python3', base_path('scripts/gtr_faces.py'), 'search', $index, $path]);
+        } finally {
+            @unlink($path);
+        }
+
+        $out = json_decode(trim(collect(explode("\n", trim($run->output())))->last() ?? ''), true);
+        if (! is_array($out)) {
+            report(new \RuntimeException('gtr_faces search failed: ' . $run->errorOutput()));
+
+            return response()->json(['message' => 'Something went wrong. Please try again.'], 500);
+        }
+        if (! $out['ok']) {
+            return response()->json(['message' => ($out['error'] ?? '') === 'noface'
+                ? 'No face found in your photo. Use a clear selfie facing the camera, without sunglasses.'
+                : 'Could not read that image. Try another photo.'], 422);
+        }
+
+        $rank = array_flip(array_column($out['photos'], 'id'));
+        $photos = \App\Models\GtrPhoto::where('is_published', true)->whereIn('drive_id', array_keys($rank))->get()
+            ->sortBy(fn ($p) => $rank[$p->drive_id])->values();
+
+        return response()->json([
+            'items' => $photos->map(fn ($p) => ['id' => $p->id, 'thumb' => $p->thumb_url, 'url' => $p->url, 'dl' => $p->download_url]),
+        ]);
+    }
+
     public function gtrResult(string $bib)
     {
         abort_unless(\App\Models\GtrSetting::first()?->results_published, 404);
@@ -220,6 +287,38 @@ class PageController extends Controller
             'genderTotal' => $genderTotal,
             'track' => app(\App\Services\LiveTracker::class)->build($reg),
         ]);
+    }
+
+    /** Head-to-head dua pelari: waktu, peringkat, dan selisih di tiap pos yang sama. */
+    public function gtrResultCompare(string $bib, string $other)
+    {
+        abort_unless(\App\Models\GtrSetting::first()?->results_published, 404);
+
+        $find = function (string $b) {
+            $reg = \App\Models\GtrRegistration::with(['category', 'result'])
+                ->where('payment_status', 'paid')->where('bib_number', $b)->first();
+
+            return $reg && $reg->result && in_array($reg->result->status, ['finisher', 'dnf', 'dq'], true) ? $reg : null;
+        };
+        $a = $find($bib);
+        abort_unless($a, 404);
+        $b = $find($other);
+        if (! $b || $b->id === $a->id) {
+            return redirect()->route('gtr.result', $bib)->with('compare_error', "BIB {$other} not found in the results.")->withFragment('h2h');
+        }
+
+        // pos yang sama-sama dilewati (hanya bila satu kategori)
+        $rows = [];
+        if ($a->gtr_category_id === $b->gtr_category_id) {
+            $sb = \App\Support\RaceAnalysis::splits($b);
+            foreach (\App\Support\RaceAnalysis::splits($a) as $key => $p) {
+                if (isset($sb[$key])) {
+                    $rows[] = $p + ['el_b' => $sb[$key]['el'], 'gap' => $p['el'] - $sb[$key]['el']];
+                }
+            }
+        }
+
+        return view('pages.gtr-result-compare', ['active' => 'results', 'a' => $a, 'b' => $b, 'rows' => $rows]);
     }
 
     public function gtrRules()

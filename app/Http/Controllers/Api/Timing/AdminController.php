@@ -344,6 +344,7 @@ class AdminController extends Controller
             ] : null,
             'bib' => Bib::normalize($reg->bib_number) ?? (string) $reg->bib_number,
             'gender' => $reg->genderCode(),
+            'gun_ms' => DateTimeMs::toMs($reg->category->officialGunTime()),
             'contact' => [
                 'phone' => $reg->whatsapp,
                 'emergency_name' => $reg->emergency_name,
@@ -468,6 +469,46 @@ class AdminController extends Controller
             })->values(),
             'results_published' => (bool) GtrSetting::first()?->results_published,
             'server_time_ms' => DateTimeMs::toMs(now()),
+        ]);
+    }
+
+    /**
+     * GET /admin/finish/scans?category=&gender=M|F&filter=valid|ignored — Kontrol Finish: semua scan
+     * di pos FINISH (urut jam finish) + peringkat sementara; hapus/pulihkan lewat /admin/scans/{scan}/….
+     */
+    public function finishScans(Request $request): JsonResponse
+    {
+        $category = (int) $request->query('category');
+        $gender = (string) $request->query('gender', '');
+        $ignored = $request->query('filter') === 'ignored';
+
+        $scans = GtrScanLog::with(['scanner:id,name', 'registration:id,bib_number,full_name,club,gender,gtr_category_id', 'registration.result'])
+            ->whereIn('gtr_timing_point_id', GtrTimingPoint::where('type', GtrTimingPoint::TYPE_FINISH)->select('id'))
+            ->whereNotNull('gtr_registration_id')
+            ->where('is_ignored', $ignored)
+            ->when($ignored, fn ($q) => $q->where('ignore_reason', '!=', GtrScanLog::REASON_DUPLICATE))
+            ->when($category, fn ($q) => $q->whereHas('registration', fn ($r) => $r->where('gtr_category_id', $category)))
+            ->when(in_array($gender, ['M', 'F'], true), fn ($q) => $q->whereHas('registration', fn ($r) => $r->where('gender', 'like', $gender === 'M' ? 'L%' : 'P%')))
+            ->orderBy('scanned_at')
+            ->get();
+
+        return response()->json([
+            'categories' => GtrCategory::where('is_active', true)->orderBy('sort_order')->orderBy('id')->get(['id', 'name']),
+            'scans' => $scans->map(fn (GtrScanLog $s) => [
+                'id' => $s->id,
+                'bib' => Bib::normalize($s->registration->bib_number) ?? (string) $s->registration->bib_number,
+                'name' => $s->registration->full_name,
+                'club' => $s->registration->club,
+                'gender' => $s->registration->genderCode(),
+                'category_id' => $s->registration->gtr_category_id,
+                'scanned_at_ms' => DateTimeMs::toMs($s->scanned_at),
+                'scanner' => $s->scanner?->name,
+                'is_ignored' => $s->is_ignored,
+                'reason_label' => $s->ignore_reason ? (GtrScanLog::REASONS[$s->ignore_reason] ?? $s->ignore_reason) : null,
+                'gun_time_ms' => $s->is_ignored ? null : $s->registration->result?->gun_time_ms,
+                'rank_overall' => $s->is_ignored ? null : $s->registration->result?->rank_overall,
+                'rank_gender' => $s->is_ignored ? null : $s->registration->result?->rank_gender,
+            ])->values(),
         ]);
     }
 

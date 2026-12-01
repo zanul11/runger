@@ -1,0 +1,56 @@
+<?php
+
+namespace App\Support;
+
+use App\Models\GtrRegistration;
+use App\Models\GtrResult;
+use App\Models\GtrSetting;
+
+/**
+ * Ringkasan hasil race seorang peserta untuk kartu "Race Recap" di beranda Runger App:
+ * waktu resmi, peringkat (kategori/gender), pace, selisih dengan target race plan, jumlah foto.
+ * Null bila hasil belum diumumkan atau peserta tidak punya hasil (DNS).
+ */
+final class RaceRecap
+{
+    public static function for(GtrRegistration $reg, ?GtrSetting $setting): ?array
+    {
+        if (! $setting?->results_published || $reg->payment_status !== 'paid' || ! $reg->bib_number) {
+            return null;
+        }
+        $result = $reg->result;
+        if (! $result || ! in_array($result->status, [GtrResult::STATUS_FINISHER, GtrResult::STATUS_DNF, GtrResult::STATUS_DQ], true)) {
+            return null;
+        }
+
+        $cat = $reg->category;
+        $finisher = $result->status === GtrResult::STATUS_FINISHER && $result->gun_time_seconds !== null;
+        $recap = [
+            'status' => $result->status,
+            'finisher' => $finisher,
+            'time' => $result->gun_time_formatted,
+            'photos' => $reg->photos()->count(),
+        ];
+        if (! $finisher) {
+            return $recap;
+        }
+
+        $finishers = GtrResult::where('status', GtrResult::STATUS_FINISHER)->whereNotNull('rank_overall')
+            ->whereHas('registration', fn ($q) => $q->where('gtr_category_id', $reg->gtr_category_id));
+        $runSec = $result->net_time_seconds ?? $result->gun_time_seconds;
+        $km = (float) (($cat?->courseSegments()['total_km'] ?? 0) ?: $cat?->total_km ?: 0);
+        $target = $reg->target_finish_minutes;
+
+        return $recap + [
+            'rank_cat' => $result->rank_category,
+            'cat_total' => (clone $finishers)->count(),
+            'rank_gender' => $result->rank_gender,
+            'gender_total' => $result->rank_gender
+                ? (clone $finishers)->whereNotNull('rank_gender')->whereHas('registration', fn ($q) => $q->where('gender', $reg->gender))->count()
+                : 0,
+            'pace' => $km > 0 ? $runSec / $km : null, // detik per km
+            'target' => $target,
+            'vs_target' => $target ? $runSec - $target * 60 : null, // negatif = lebih cepat dari target
+        ];
+    }
+}

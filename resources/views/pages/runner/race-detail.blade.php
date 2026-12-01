@@ -208,9 +208,12 @@
     @if($photoCount)
       <a class="rn-btn" href="{{ route('gtr.account.race.photos', $reg) }}">My Photo ({{ $photoCount }})</a>
     @else
-      <button type="button" class="rn-btn" disabled title="Foto muncul setelah panitia menandai BIB-mu">My Photo</button>
+      <a class="rn-btn" href="{{ route('gtr.account.race.photos', $reg) }}">My Photo</a>
     @endif
   </div>
+  @if($setting?->results_published && $reg->bib_number)
+    <a href="{{ route('gtr.account.race.correction', $reg) }}" style="display:block;margin-top:10px;text-align:center;font-size:12.5px;font-weight:700;color:var(--blue)">Ada yang salah dengan hasilmu? Ajukan koreksi →</a>
+  @endif
 @endif
 
 {{-- ===== Data peserta ===== --}}

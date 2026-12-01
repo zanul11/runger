@@ -23,7 +23,9 @@ class RunnerDashboardController extends Controller
         $registeredIds = $runner->registrations()->pluck('gtr_category_id')->all();
         $setting = \App\Models\GtrSetting::first();
 
-        $myRegs = $runner->registrations()->with('category')->oldest('id')->get();
+        $myRegs = $runner->registrations()->with(['category', 'result'])->oldest('id')->get();
+        // Kartu Race Recap per registrasi lunas (setelah hasil diumumkan).
+        $recaps = $myRegs->mapWithKeys(fn ($reg) => [$reg->id => \App\Support\RaceRecap::for($reg, $setting)])->filter();
 
         // Kartu Race Day: registrasi lunas pertama yang sedang punya mode (racepack / race).
         $dayReg = null;
@@ -47,6 +49,10 @@ class RunnerDashboardController extends Controller
             'dayReg' => $dayReg,
             'dayCard' => $dayCard,
             'myRegs' => $myRegs,
+            'recaps' => $recaps,
+            // kartu ajakan survei: registrasi lunas pertama yang belum mengisi
+            'surveyReg' => $myRegs->first(fn ($r) => self::surveyOpen($r) && ! \App\Models\GtrFeedback::where('gtr_registration_id', $r->id)->exists()),
+            'badges' => $recaps->isNotEmpty() ? collect(\App\Support\RunnerBadges::for($runner, $setting)['badges'])->where('earned', true)->values() : collect(),
             'closed' => \App\Models\GtrSetting::registrationClosed(),
             'raceStartMs' => GtrCategory::raceStartAt($startCat)->getTimestampMs(),
         ]);
@@ -169,6 +175,90 @@ class RunnerDashboardController extends Controller
         ]);
     }
 
+    /** Ajukan koreksi hasil: form + riwayat pengajuan beserta jawaban panitia. */
+    public function correction(GtrRegistration $registration)
+    {
+        abort_unless($registration->runner_id === $this->runner()->id, 403);
+        abort_unless($registration->payment_status === 'paid' && $registration->bib_number && \App\Models\GtrSetting::first()?->results_published, 404);
+
+        return view('pages.runner.correction', [
+            'tab' => 'race',
+            'reg' => $registration->load(['category', 'result']),
+            'requests' => \App\Models\GtrResultRequest::where('gtr_registration_id', $registration->id)->latest()->get(),
+        ]);
+    }
+
+    public function storeCorrection(\Illuminate\Http\Request $request, GtrRegistration $registration)
+    {
+        abort_unless($registration->runner_id === $this->runner()->id, 403);
+        abort_unless($registration->payment_status === 'paid' && $registration->bib_number && \App\Models\GtrSetting::first()?->results_published, 404);
+
+        $data = $request->validate([
+            'type' => ['required', 'in:' . implode(',', array_keys(\App\Models\GtrResultRequest::TYPES))],
+            'message' => ['required', 'string', 'min:10', 'max:2000'],
+            'evidence_url' => ['nullable', 'url', 'max:255'],
+            'attachment' => ['nullable', 'image', 'max:8192'],
+        ], [
+            'message.min' => 'Jelaskan sedikit lebih detail (minimal 10 karakter).',
+            'evidence_url.url' => 'Link bukti harus berupa URL lengkap, mis. https://strava.app.link/...',
+        ]);
+
+        if (\App\Models\GtrResultRequest::where('gtr_registration_id', $registration->id)->where('status', 'pending')->count() >= 3) {
+            return back()->withInput()->withErrors(['message' => 'Masih ada 3 pengajuan yang menunggu. Tunggu jawaban panitia dulu ya.']);
+        }
+
+        \App\Models\GtrResultRequest::create([
+            'gtr_registration_id' => $registration->id,
+            'type' => $data['type'],
+            'message' => $data['message'],
+            'evidence_url' => $data['evidence_url'] ?? null,
+            'attachment' => $request->file('attachment')?->store('gtr/corrections', 'public'),
+        ]);
+
+        return back()->with('success', 'Pengajuan terkirim. Panitia akan mengecek dan jawabannya muncul di halaman ini.');
+    }
+
+    /** Survei pengalaman setelah race (sekali per registrasi; bisa diubah selama survei dibuka). */
+    public function feedback(GtrRegistration $registration)
+    {
+        abort_unless($registration->runner_id === $this->runner()->id && self::surveyOpen($registration), 404);
+
+        return view('pages.runner.feedback', [
+            'tab' => 'home',
+            'reg' => $registration->load('category'),
+            'fb' => \App\Models\GtrFeedback::firstWhere('gtr_registration_id', $registration->id),
+        ]);
+    }
+
+    public function storeFeedback(\Illuminate\Http\Request $request, GtrRegistration $registration)
+    {
+        abort_unless($registration->runner_id === $this->runner()->id && self::surveyOpen($registration), 404);
+
+        $rules = ['nps' => ['nullable', 'integer', 'between:0,10'], 'again' => ['nullable', 'in:' . implode(',', array_keys(\App\Models\GtrFeedback::AGAIN))],
+            'liked' => ['nullable', 'string', 'max:2000'], 'suggestion' => ['nullable', 'string', 'max:2000']];
+        foreach (array_keys(\App\Models\GtrFeedback::ASPECTS) as $k) {
+            $rules["ratings.$k"] = [$k === 'overall' ? 'required' : 'nullable', 'integer', 'between:1,5'];
+        }
+        $data = $request->validate($rules, ['ratings.overall.required' => 'Beri nilai pengalaman keseluruhan dulu ya.']);
+
+        \App\Models\GtrFeedback::updateOrCreate(['gtr_registration_id' => $registration->id], [
+            'ratings' => array_map('intval', array_filter($data['ratings'] ?? [], fn ($v) => $v !== null && $v !== '')),
+            'nps' => $data['nps'] ?? null,
+            'again' => $data['again'] ?? null,
+            'liked' => $data['liked'] ?? null,
+            'suggestion' => $data['suggestion'] ?? null,
+        ]);
+
+        return redirect()->route('gtr.dashboard')->with('success', 'Terima kasih atas masukanmu! 🙏 Sampai jumpa di Gerung Trail Run berikutnya.');
+    }
+
+    /** Survei dibuka untuk peserta lunas mulai hari race. */
+    public static function surveyOpen(GtrRegistration $reg): bool
+    {
+        return $reg->payment_status === 'paid'
+            && now('Asia/Makassar')->startOfDay()->gte(\Illuminate\Support\Carbon::parse(config('services.gtr.race_date'), 'Asia/Makassar')->startOfDay());
+    }
+
     /** Menu Guide: kartu ringkas Race Guide + daftar dokumen peserta (viewer dibuka terpisah). */
     public function guide()
     {
@@ -262,6 +352,7 @@ class RunnerDashboardController extends Controller
             'runner' => $runner,
             'trxCount' => $runner->registrations()->count(),
             'trxPending' => $runner->registrations()->where('payment_status', 'pending')->count(),
+            'stats' => \App\Support\RunnerBadges::for($runner, \App\Models\GtrSetting::first()),
         ]);
     }
 

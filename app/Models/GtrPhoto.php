@@ -11,12 +11,30 @@ class GtrPhoto extends Model
 
     protected $casts = [
         'bibs' => 'array',
+        'ocr_bibs' => 'array',
         'is_published' => 'boolean',
     ];
 
+    /** Gambar ukuran tampil. Foto dari Google Drive diambil langsung dari Drive (folder publik). */
     public function getUrlAttribute(): string
     {
-        return Storage::disk('public')->url($this->path);
+        return $this->drive_id
+            ? 'https://drive.google.com/thumbnail?id='.$this->drive_id.'&sz=w2000'
+            : Storage::disk('public')->url($this->path);
+    }
+
+    /** Thumbnail untuk grid. */
+    public function getThumbUrlAttribute(): string
+    {
+        return $this->drive_id ? 'https://drive.google.com/thumbnail?id='.$this->drive_id.'&sz=w600' : $this->url;
+    }
+
+    /** Download resolusi asli. */
+    public function getDownloadUrlAttribute(): string
+    {
+        return $this->drive_id
+            ? 'https://drive.usercontent.google.com/download?id='.$this->drive_id.'&export=download'
+            : $this->url;
     }
 
     /** Teks BIB dipisah koma (untuk input cepat di admin). */

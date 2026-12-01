@@ -1,7 +1,7 @@
 <script setup>
 import { computed, onBeforeUnmount, ref, watch } from 'vue';
 import { adminApi } from '../../store.js';
-import { formatTime, formatDayTime } from '../../clock.js';
+import { formatTime, formatDayTime, nowMs } from '../../clock.js';
 import { STATUS, ago, fmtDur, waLink } from '../../admin.js';
 import Icon from '../Icon.vue';
 import ScanRow from './ScanRow.vue';
@@ -121,6 +121,64 @@ async function saveStatus(status) {
     }
 }
 
+// ---- Input finish manual (peserta lupa di-scan di FINISH) ----
+const finishPass = computed(() => t.value?.passes?.find((p) => p.type === 'finish'));
+const finishing = ref(false);
+const finishDur = ref('');    // waktu tempuh dari gun time kategori, "J:MM:SS"
+const finishTime = ref('');   // cadangan bila gun time belum ada: jam finish WITA
+
+function openFinish() {
+    finishDur.value = '';
+    finishTime.value = formatTime(nowMs());
+    finishing.value = !finishing.value;
+}
+
+// ketik angka saja, titik dua disisipkan otomatis: waktu tempuh "14210" → "1:42:10" (jam 1 digit),
+// jam finish "094210" → "09:42:10" (jam 2 digit)
+function maskHms(v, hourDigits) {
+    const d = String(v).replace(/\D/g, '').slice(0, hourDigits + 4);
+    return [d.slice(0, hourDigits), d.slice(hourDigits, hourDigits + 2), d.slice(hourDigits + 2)].filter(Boolean).join(':');
+}
+watch(finishDur, (v) => { const m = maskHms(v, 1); if (m !== v) finishDur.value = m; });
+watch(finishTime, (v) => { const m = maskHms(v, 2); if (m !== v) finishTime.value = m; });
+
+// waktu tempuh → jam finish (ms) = gun time + durasi
+const finishMs = computed(() => {
+    const m = finishDur.value.trim().match(/^(\d{1,2}):([0-5]\d):([0-5]\d)$/);
+    if (!m || detail.value?.gun_ms == null) return null;
+    return detail.value.gun_ms + ((+m[1] * 60 + +m[2]) * 60 + +m[3]) * 1000;
+});
+
+async function saveFinish() {
+    let time;
+    if (detail.value.gun_ms != null) {
+        if (finishMs.value == null) {
+            emit('notify', 'Isi waktu tempuh lengkap jam:menit:detik, menit/detik maks 59 (contoh 1:42:10).');
+            return;
+        }
+        time = `${formatTime(finishMs.value)}.${String(finishMs.value % 1000).padStart(3, '0')}`;
+    } else {
+        time = finishTime.value.trim();
+        if (!/^\d{1,2}:\d{2}(:\d{2})?$/.test(time)) {
+            emit('notify', 'Isi jam finish (contoh 09:42:10).');
+            return;
+        }
+    }
+    const what = detail.value.gun_ms != null ? `waktu ${finishDur.value.trim()} (jam finish ${time.slice(0, 8)} WITA)` : `jam ${time} WITA`;
+    if (!confirm(`Catat finish BIB ${detail.value.bib} · ${t.value.name} ${what}?`)) return;
+    saving.value = true;
+    try {
+        const res = await adminApi(`/points/${finishPass.value.id}/scans`, { method: 'POST', body: { bib: detail.value.bib, time } });
+        emit('notify', res.message);
+        finishing.value = false;
+        await openDetail(detail.value.bib, true);
+    } catch (e) {
+        emit('notify', e.message || 'Gagal mencatat finish');
+    } finally {
+        saving.value = false;
+    }
+}
+
 function onChanged(scan) {
     const i = detail.value.scans.findIndex((s) => s.id === scan.id);
     if (i >= 0) detail.value.scans[i] = scan;
@@ -181,6 +239,23 @@ function onChanged(scan) {
                     <Icon name="flag" :size="18" />
                     <span>Status ditetapkan <b>{{ detail.manual_status.status.toUpperCase() }}</b> — {{ detail.manual_status.reason }}<template v-if="detail.manual_status.by"> · {{ detail.manual_status.by }}</template> · {{ formatTime(detail.manual_status.at_ms) }}</span>
                 </p>
+                <template v-if="finishPass && !finishPass.passed">
+                    <button class="btn block" :disabled="saving" @click="openFinish"><Icon name="plus-square" :size="18" /> Input finish manual</button>
+                    <div v-if="finishing" class="addscan">
+                        <div v-if="detail.gun_ms != null" class="field" style="grid-column: 1 / -1">
+                            <span>Waktu tempuh (jam:menit:detik)</span>
+                            <div class="input"><input v-model="finishDur" inputmode="numeric" placeholder="1:42:10" autocomplete="off"></div>
+                            <small class="note">Gun {{ formatTime(detail.gun_ms) }} → jam finish <b class="num">{{ finishMs != null ? formatTime(finishMs) : '—' }}</b> WITA</small>
+                        </div>
+                        <div v-else class="field" style="grid-column: 1 / -1">
+                            <span>Jam finish (WITA) — gun time kategori belum ada</span>
+                            <div class="input"><input v-model="finishTime" inputmode="numeric" placeholder="09:42:10" autocomplete="off"></div>
+                        </div>
+                        <button class="btn" :disabled="saving" @click="finishing = false">Batal</button>
+                        <button class="btn primary" :disabled="saving" @click="saveFinish">{{ saving ? 'Menyimpan…' : 'Simpan finish' }}</button>
+                        <p class="note">Untuk peserta yang sudah finish tapi lupa di-scan. Tercatat sebagai "Koreksi admin" di pos {{ finishPass.code }}; hapus lewat daftar scan di bawah bila salah.</p>
+                    </div>
+                </template>
                 <button class="btn block" :disabled="saving" @click="openStatus"><Icon name="flag" :size="18" /> Ubah status</button>
                 <div v-if="editing" class="statusform">
                     <div class="seg">

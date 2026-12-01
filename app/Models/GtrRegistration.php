@@ -169,6 +169,22 @@ class GtrRegistration extends Model
         };
     }
 
+    /** Nama untuk halaman hasil — akhiran slot spare "(Runners N)" disembunyikan bila ada nama di depannya. */
+    public function resultName(): string
+    {
+        $name = (string) $this->full_name;
+
+        return preg_replace('/^(.*\S)\s*\(Runners\s*\d+\)\s*$/i', '$1', $name) ?? $name;
+    }
+
+    /** Komunitas untuk halaman hasil — label slot spare / cadangan tidak ditampilkan. */
+    public function resultClub(): ?string
+    {
+        $club = trim((string) $this->club);
+
+        return $club === '' || preg_match('/spare|cadangan/i', $club) ? null : $club;
+    }
+
     /** Biaya admin / platform aplikasi (Rupiah) — hanya berlaku untuk pembayaran QRIS. */
     public const ADMIN_FEE = 2500;
 
@@ -335,6 +351,12 @@ class GtrRegistration extends Model
     public function sendRaceBriefing(): bool
     {
         return $this->sendMailSafe(new \App\Mail\RaceBriefing($this->fresh('category')));
+    }
+
+    /** Email hasil lomba (setelah hasil dipublikasikan). */
+    public function sendRaceResult(): bool
+    {
+        return $this->sendMailSafe(new \App\Mail\RaceResult($this->fresh(['category', 'result'])));
     }
 
         private function sendMailSafe(\Illuminate\Mail\Mailable $mailable): bool

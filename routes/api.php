@@ -105,6 +105,7 @@ Route::prefix('timing')->name('timing.')->group(function () {
             Route::get('/participants', 'search')->name('participants');
             Route::get('/participants/{bib}', 'participant')->name('participant');
             Route::get('/finish', 'finish')->name('finish');
+            Route::get('/finish/scans', 'finishScans')->name('finish.scans');
             Route::get('/points/{point}/scans', 'pointScans')->name('points.scans');
             Route::post('/points/{point}/scans', 'addScan')->name('points.scans.add');
             Route::get('/issues', 'issues')->name('issues');

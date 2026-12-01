@@ -37,7 +37,8 @@ class LiveTracker
             return collect($visits)->map(fn ($v, $k) => [
                 'id' => $tp->id,
                 'visit' => $k,
-                'code' => count($visits) > 1 ? $v['code'] : $tp->code,
+                // CP tampil tanpa nomor ("CP · Puncak Keteri"): nomor pos timing ≠ urutan CP per kategori
+                'code' => $tp->type === GtrTimingPoint::TYPE_CHECKPOINT ? 'CP' : (count($visits) > 1 ? $v['code'] : $tp->code),
                 'name' => $tp->name,
                 'type' => $tp->type,
                 'km' => $v['km'] ?? $km,

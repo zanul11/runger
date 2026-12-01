@@ -29,6 +29,22 @@
   .err{color:var(--red);font-size:12.5px;margin-top:6px}
   .pw-hint{color:var(--mute);font-size:12px;margin:0 0 14px}
   .btn-pw{width:100%;background:linear-gradient(135deg,var(--blue-bright),var(--blue));color:#fff;border:none;font-family:'Poppins',sans-serif;font-weight:700;font-size:13px;letter-spacing:.04em;text-transform:uppercase;padding:14px;border-radius:12px;cursor:pointer}
+  .bd-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-top:4px}
+  .bd{padding:12px 6px 10px;border-radius:14px;text-align:center;background:#F6F8FC;border:1px solid var(--line)}
+  .bd .i{font-size:26px;line-height:1}
+  .bd b{display:block;margin-top:6px;font-size:11.5px;font-weight:800;color:var(--text);line-height:1.2}
+  .bd small{display:block;margin-top:3px;font-size:9.5px;color:var(--mute);line-height:1.3}
+  .bd.on{background:linear-gradient(160deg,#FFFBEB,#FEF3C7);border-color:#FCD34D}
+  .bd.off .i{filter:grayscale(1);opacity:.35}
+  .bd.off b{color:var(--mute)}
+  .bd-sum{font-size:12.5px;color:var(--soft);margin:-4px 0 10px}
+  .hs{display:flex;justify-content:space-between;align-items:center;gap:10px;padding:12px 0;border-bottom:1px solid var(--line)}
+  .hs:last-child{border-bottom:none}
+  .hs b{display:block;font-size:13.5px}
+  .hs span.s{display:block;font-size:12px;color:var(--soft);margin-top:2px}
+  .hs .t{flex-shrink:0;text-align:right;font-weight:900;font-size:16px;font-variant-numeric:tabular-nums}
+  .hs .t small{display:block;font-size:10.5px;font-weight:700;color:var(--mute)}
+  .pb{display:inline-flex;gap:6px;align-items:center;margin:2px 6px 8px 0;padding:6px 10px;border-radius:999px;background:#EEF2FF;color:var(--blue);font-weight:800;font-size:11.5px}
   .prof-link{display:flex;align-items:center;justify-content:space-between;gap:12px}
   .prof-link b{display:block;font-weight:800;font-size:14.5px;color:var(--text)}
   .prof-link span.s{display:block;font-size:12.5px;color:var(--soft);margin-top:2px}
@@ -44,6 +60,34 @@
   <div>
     <div class="prof-name">{{ $runner->full_name }}</div>
     <div class="prof-email">{{ $runner->email }}</div>
+  </div>
+</div>
+
+@if($stats['history'])
+  <div class="card">
+    <div class="card-h">Riwayat Race</div>
+    @foreach($stats['pbs'] as $dist => $pb)<span class="pb">PB {{ $dist }} · {{ $pb['time'] }}</span>@endforeach
+    @foreach($stats['history'] as $h)
+      <a class="hs" href="{{ route('gtr.result', $h['reg']->bib_number) }}">
+        <div><b>{{ $h['event'] }}</b><span class="s">{{ $h['reg']->category->distance ?? '' }} · BIB {{ $h['reg']->bib_number }}</span></div>
+        <div class="t">{{ $h['finisher'] ? $h['result']->gun_time_formatted : strtoupper($h['result']->status) }}
+          @if($h['finisher'])<small>#{{ $h['result']->rank_category }} kategori</small>@endif</div>
+      </a>
+    @endforeach
+  </div>
+@endif
+
+<div class="card">
+  <div class="card-h">Badge</div>
+  <p class="bd-sum">{{ $stats['earned'] }} dari {{ count($stats['badges']) }} badge didapat{{ $stats['earned'] < count($stats['badges']) ? ' · sisanya bisa dikejar di edisi berikutnya!' : ' · lengkap!' }}</p>
+  <div class="bd-grid">
+    @foreach($stats['badges'] as $b)
+      <div @class(['bd', 'on' => $b['earned'], 'off' => ! $b['earned']]) title="{{ $b['rule'] }}">
+        <div class="i">{{ $b['icon'] }}</div>
+        <b>{{ $b['title'] }}</b>
+        <small>{{ $b['earned'] ? $b['from'] : $b['rule'] }}</small>
+      </div>
+    @endforeach
   </div>
 </div>
 

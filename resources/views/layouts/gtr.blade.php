@@ -975,6 +975,7 @@
 
       <a href="{{ route('gtr.entry') }}" @class(['nav-link', 'active' => $navActive === 'entry'])>Entry List</a>
       <a href="{{ route('gtr.results') }}" @class(['nav-link', 'active' => $navActive === 'results'])>Results</a>
+      <a href="{{ route('gtr.photos') }}" @class(['nav-link', 'active' => $navActive === 'photos'])>Photos</a>
       {{-- Menu Lacak disembunyikan sementara. --}}
       {{-- <a href="{{ route('gtr.track.search') }}" @class(['nav-link', 'active' => $navActive === 'track'])>Lacak</a> --}}
       <a href="{{ route('gtr') }}#contact" class="nav-link">Contact</a>
@@ -1018,6 +1019,7 @@
   </details>
   <a href="{{ route('gtr.entry') }}" @class(['active' => $navActive === 'entry'])>Entry List</a>
   <a href="{{ route('gtr.results') }}" @class(['active' => $navActive === 'results'])>Results</a>
+  <a href="{{ route('gtr.photos') }}" @class(['active' => $navActive === 'photos'])>Photos</a>
   {{-- <a href="{{ route('gtr.track.search') }}" @class(['active' => $navActive === 'track'])>Lacak Pelari</a> --}}
   <a href="{{ route('gtr') }}#contact">Contact</a>
   @if(\App\Models\GtrSetting::registrationClosed())
@@ -1050,6 +1052,7 @@
       @if($gtrVillageOn)<a href="{{ route('gtr.village') }}">Race Village</a>@endif
       <a href="{{ route('gtr.entry') }}">Entry List</a>
       <a href="{{ route('gtr.results') }}">Results</a>
+      <a href="{{ route('gtr.photos') }}">Photos</a>
       {{-- <a href="{{ route('gtr.track.search') }}">Lacak</a> --}}
       <a href="{{ route('gtr.rules') }}">Rules</a>
       <a href="{{ route('gtr') }}#contact">Contact</a>

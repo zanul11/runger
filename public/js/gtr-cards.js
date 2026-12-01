@@ -350,6 +350,12 @@
 
     // waktu finish
     text(c, 'FINISH TIME', L, m.ftl.b, fnt('n', 700, m.ftl.f, BL), soft, { ls: 0.2 * m.ftl.f });
+    if (d.provisional) {
+      // label hasil sementara, rata kanan sebaris dengan "FINISH TIME"
+      var pf = fnt('n', 800, 22, BL), ps = 'UNOFFICIAL RESULT', pw = tw(c, ps, pf, 2.2) + 32;
+      c.fillStyle = '#F59E0B'; rr(c, R - pw, m.ftl.b - 31, pw, 42, 21); c.fill();
+      text(c, ps, R - pw + 16, m.ftl.b - 2, pf, '#1a1205', { ls: 2.2 });
+    }
     tabular(c, d.time, L, m.time.b, m.time.f, '#fff', -0.005 * m.time.f, R - L);
 
     // empat kotak statistik

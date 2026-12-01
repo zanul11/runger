@@ -3,6 +3,7 @@
 use App\Http\Controllers\CrewMapController;
 use App\Http\Controllers\GtrBibCheckController;
 use App\Http\Controllers\GtrBibController;
+use App\Http\Controllers\GtrPhotoController;
 use App\Http\Controllers\GtrDocumentController;
 use App\Http\Controllers\GtrPrepPublicController;
 use App\Http\Controllers\GtrRaceGuideController;
@@ -118,6 +119,12 @@ Route::get('/gerung-trail-run/entry-list', [PageController::class, 'gtrEntryList
 Route::get('/gerung-trail-run/results', [PageController::class, 'gtrResults'])->name('gtr.results');
 Route::redirect('/results', '/gerung-trail-run/results');
 Route::get('/gerung-trail-run/results/{bib}', [PageController::class, 'gtrResult'])->name('gtr.result');
+Route::get('/gerung-trail-run/results/{bib}/vs/{other}', [PageController::class, 'gtrResultCompare'])->name('gtr.result.compare');
+Route::get('/gerung-trail-run/photos', [PageController::class, 'gtrPhotos'])->name('gtr.photos');
+Route::post('/gerung-trail-run/photos/face', [PageController::class, 'gtrPhotoFace'])->middleware('throttle:6,1')->name('gtr.photos.face');
+Route::post('/gerung-trail-run/photos/report', [GtrPhotoController::class, 'report'])->middleware('throttle:20,1')->name('gtr.photos.report');
+Route::get('/gerung-trail-run/photos/bib/{bib}/download', [GtrPhotoController::class, 'zip'])->middleware('throttle:4,1')->where('bib', '[0-9]+')->name('gtr.photos.zip');
+Route::redirect('/photos', '/gerung-trail-run/photos');
 Route::get('/gerung-trail-run/rules', [PageController::class, 'gtrRules'])->name('gtr.rules');
 Route::get('/gerung-trail-run/race-guide', [GtrRaceGuideController::class, 'index'])->name('gtr.guide');
 Route::get('/gerung-trail-run/race-village', [PageController::class, 'gtrRaceVillage'])->name('gtr.village');
@@ -162,6 +169,10 @@ Route::middleware('auth:runner')->group(function () {
     Route::post('/runger-app/race/{registration}/plan', [RunnerDashboardController::class, 'saveRacePlan'])->name('gtr.account.race.plan');
     Route::get('/runger-app/race/{registration}/pace-band', [RunnerDashboardController::class, 'paceBand'])->name('gtr.account.race.paceband');
     Route::get('/runger-app/race/{registration}/foto', [RunnerDashboardController::class, 'photos'])->name('gtr.account.race.photos');
+    Route::get('/runger-app/race/{registration}/koreksi', [RunnerDashboardController::class, 'correction'])->name('gtr.account.race.correction');
+    Route::post('/runger-app/race/{registration}/koreksi', [RunnerDashboardController::class, 'storeCorrection'])->middleware('throttle:5,1')->name('gtr.account.race.correction.store');
+    Route::get('/runger-app/race/{registration}/survei', [RunnerDashboardController::class, 'feedback'])->name('gtr.account.feedback');
+    Route::post('/runger-app/race/{registration}/survei', [RunnerDashboardController::class, 'storeFeedback'])->middleware('throttle:10,1')->name('gtr.account.feedback.store');
     Route::get('/runger-app/jadwal', [RunnerDashboardController::class, 'schedule'])->name('gtr.account.schedule');
     Route::get('/runger-app/guide', [RunnerDashboardController::class, 'guide'])->name('gtr.account.guide');
     Route::get('/runger-app/guide/race-guide', [RunnerDashboardController::class, 'guideView'])->name('gtr.account.guide.view');
