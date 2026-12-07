@@ -795,7 +795,7 @@
           <li>
             <span class="r-num">08</span>
             <span class="r-role">Co. Media</span>
-            <span class="r-name">Izaq Rozali</span>
+            <span class="r-name">M. Reric Fursan</span>
           </li>
         </ol>
       </div>
